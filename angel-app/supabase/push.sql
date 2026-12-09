@@ -35,3 +35,7 @@ grant execute on function public.vapid_public_key() to authenticated;
 -- Die Edge Function liest Freundschaften, Profile und Push-Abos mit service_role
 grant select on public.profiles, public.friendships to service_role;
 grant select, delete on public.push_subscriptions to service_role;
+
+-- Jeder Fang löst höchstens einmal Mitteilungen aus
+alter table public.catches add column if not exists notified_at timestamptz;
+grant select, update (notified_at) on public.catches to service_role;

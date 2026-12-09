@@ -36,8 +36,16 @@ Deno.serve(async (req) => {
     });
   }
 
-  const record = body.record;
-  if (!record || body.type !== "INSERT" || record.visibility === "private") return new Response("skip");
+  // Den Fang nicht aus dem Aufruf übernehmen, sondern aus der Datenbank lesen und
+  // genau einmal als "benachrichtigt" markieren. So kann niemand Mitteilungen fälschen.
+  const id = body?.record?.id;
+  if (!id || body.type !== "INSERT") return new Response("skip");
+  const { data: record } = await sb.from("catches")
+    .update({ notified_at: new Date().toISOString() })
+    .eq("id", id).is("notified_at", null)
+    .gt("created_at", new Date(Date.now() - 10 * 60 * 1000).toISOString())
+    .select("*").maybeSingle();
+  if (!record || record.visibility === "private") return new Response("skip");
 
   webpush.setVapidDetails("mailto:petri@example.invalid", k.public_key, k.private_key);
   const { data: me } = await sb.from("profiles").select("display_name").eq("id", record.user_id).single();
