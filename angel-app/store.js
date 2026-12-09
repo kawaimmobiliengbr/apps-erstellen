@@ -103,7 +103,7 @@
       return !!this.session;
     }
     async signUp(email, password, name) {
-      const { data, error } = await this.sb.auth.signUp({ email, password, options: { data: { display_name: name } } });
+      const { data, error } = await this.sb.auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo: location.origin + location.pathname } });
       if (error) throw error;
       this.session = data.session;
       if (this.session) await this.loadProfile();

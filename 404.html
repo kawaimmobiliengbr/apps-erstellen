@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weiterleitung …</title>
+<script>
+  // Falsche oder alte Adresse (z. B. aus einer Bestätigungsmail): zur Angel-App weiterleiten,
+  // Anmeldedaten im #-Teil der Adresse bleiben erhalten.
+  location.replace("/apps-erstellen/angel-app/" + location.hash);
+</script>
+</head>
+<body><p>Weiterleitung zur <a href="/apps-erstellen/angel-app/">Angel-App</a> …</p></body>
+</html>
