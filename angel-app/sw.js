@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen und Push-Mitteilungen anzeigen.
-const CACHE = "petri-v2";
+const CACHE = "petri-v3";
 const SHELL = [
   "./", "index.html", "styles.css", "app.js", "store.js", "data.js", "config.js",
   "manifest.webmanifest", "vendor/leaflet.js", "vendor/leaflet.css", "vendor/supabase.js",
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   // Eigene Dateien: erst Netz (damit Updates ankommen), sonst Cache.
   if (url.origin === location.origin) {
-    e.respondWith(fetch(e.request).then(r => {
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
       const copy = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return r;
