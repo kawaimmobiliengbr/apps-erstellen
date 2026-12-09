@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petri – Fangbuch MV</title>
+<meta name="description" content="Fangbuch für Angler in Mecklenburg-Vorpommern: Fänge mit Foto, Köder, Tiefe und Ort auf der Karte eintragen und mit Freunden teilen.">
+<meta name="theme-color" content="#0b3442">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Petri">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ff6a2b"/><path d="M8 21c5-7 14-9 21-2l4-4v12l-4-4c-7 7-16 5-21-2z" fill="#fff"/><circle cx="25" cy="19" r="1.6" fill="#0b3442"/></svg>
+    <div><strong>Petri</strong><span>Fangbuch MV</span></div>
+  </div>
+  <div class="top-actions">
+    <span id="modeBadge" class="badge">Lokal</span>
+    <button id="btnProfile" class="icon-btn" aria-label="Profil und Einstellungen">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="app" data-tab="feed">
+  <section id="mapWrap" aria-label="Karte">
+    <div id="map"></div>
+    <div class="map-tools">
+      <button id="btnLocate" class="tool" title="Mein Standort"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <select id="mapFilter" class="tool-select" aria-label="Welche Fänge zeigen">
+        <option value="all">Alle Fänge</option>
+        <option value="mine">Nur meine</option>
+        <option value="friends">Nur Freunde</option>
+      </select>
+      <select id="speciesFilter" class="tool-select" aria-label="Fischart filtern"><option value="">Alle Fischarten</option></select>
+    </div>
+    <div id="pickBar" class="pick-bar" hidden>
+      <span>Tippe auf die Karte, wo der Fisch gebissen hat.</span>
+      <button id="pickDone" class="btn primary">Übernehmen</button>
+      <button id="pickCancel" class="btn">Abbrechen</button>
+    </div>
+  </section>
+
+  <section id="panel">
+    <!-- Feed -->
+    <div class="view" id="view-feed">
+      <div class="view-head">
+        <h1>Fänge</h1>
+        <button class="btn primary" data-go="add">Fang eintragen</button>
+      </div>
+      <div id="feedStats" class="stats"></div>
+      <div id="feedList" class="cards"></div>
+    </div>
+
+    <!-- Neuer Fang -->
+    <div class="view" id="view-add">
+      <div class="view-head"><h1 id="addTitle">Neuer Fang</h1></div>
+      <form id="catchForm" class="form" autocomplete="off">
+        <input type="hidden" name="id">
+        <label>Fischart *
+          <input name="species" list="dlSpecies" required placeholder="z. B. Hecht">
+        </label>
+        <div class="row">
+          <label>Länge (cm)<input name="length_cm" type="number" inputmode="decimal" min="0" step="0.5"></label>
+          <label>Gewicht (kg)<input name="weight_kg" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        </div>
+        <fieldset class="loc">
+          <legend>Fangort *</legend>
+          <div id="locText" class="loc-text">Noch kein Ort gesetzt</div>
+          <div class="row">
+            <button type="button" id="btnPick" class="btn">Auf Karte setzen</button>
+            <button type="button" id="btnHere" class="btn">Mein Standort</button>
+          </div>
+        </fieldset>
+        <label>Gewässer *
+          <input name="water" list="dlWaters" required placeholder="wird aus dem Ort vorgeschlagen">
+        </label>
+        <div class="row">
+          <label>Fangtiefe (m)<input name="depth_m" type="number" inputmode="decimal" min="0" step="0.1"></label>
+          <label>Datum und Uhrzeit<input name="caught_at" type="datetime-local" required></label>
+        </div>
+        <label>Köder<input name="bait" list="dlBait" placeholder="z. B. Gummifisch 12 cm, Farbe Barsch"></label>
+        <label>Methode<input name="method" list="dlMethods" placeholder="z. B. Spinnfischen"></label>
+        <details class="gear">
+          <summary>Ausrüstung</summary>
+          <label>Rute<input name="rod" placeholder="Modell, Länge, Wurfgewicht"></label>
+          <label>Rolle<input name="reel"></label>
+          <label>Schnur und Vorfach<input name="line" placeholder="z. B. 0,12 mm geflochten, Stahlvorfach"></label>
+        </details>
+        <label>Fotos
+          <input name="photos" type="file" accept="image/*" multiple>
+        </label>
+        <div id="photoPreview" class="thumbs"></div>
+        <label>Notiz<textarea name="notes" rows="3" placeholder="Wetter, Wassertemperatur, Beißzeit …"></textarea></label>
+        <div class="row checks">
+          <label class="check"><input type="checkbox" name="released"> Zurückgesetzt</label>
+          <label class="check"><input type="checkbox" name="private"> Nur für mich</label>
+        </div>
+        <div class="row end">
+          <button type="button" class="btn" data-go="feed">Abbrechen</button>
+          <button type="submit" class="btn primary" id="btnSave">Fang speichern</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Gewässer -->
+    <div class="view" id="view-waters">
+      <div class="view-head"><h1>Gewässer</h1></div>
+      <p class="hint">Tippe ein Gewässer an: Die Karte springt hin und blendet die Tiefenkarte ein.</p>
+      <input id="waterSearch" class="search" placeholder="Gewässer suchen" type="search">
+      <div id="waterDetail"></div>
+      <div id="waterList" class="list"></div>
+    </div>
+
+    <!-- Freunde -->
+    <div class="view" id="view-friends">
+      <div class="view-head"><h1>Freunde</h1></div>
+      <div id="friendsBody"></div>
+    </div>
+
+    <!-- Profil -->
+    <div class="view" id="view-profile">
+      <div class="view-head"><h1>Profil</h1></div>
+      <div id="profileBody"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Navigation">
+  <button data-go="map" class="only-narrow"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Karte</button>
+  <button data-go="feed"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Fänge</button>
+  <button data-go="add" class="tab-add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Fang</button>
+  <button data-go="waters"><svg viewBox="0 0 24 24"><path d="M2 15c3-2 5-2 8 0s5 2 8 0 3-1 4-1M2 10c3-2 5-2 8 0s5 2 8 0 3-1 4-1"/></svg>Gewässer</button>
+  <button data-go="friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 14c3 0 6 2 6 5"/></svg>Freunde</button>
+</nav>
+
+<dialog id="detail" class="sheet"><div id="detailBody"></div></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<datalist id="dlSpecies"></datalist>
+<datalist id="dlWaters"></datalist>
+<datalist id="dlBait"></datalist>
+<datalist id="dlMethods"></datalist>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

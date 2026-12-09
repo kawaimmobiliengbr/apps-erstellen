@@ -1,0 +1,169 @@
+/*
+VOICE: ruhig, draußen am Wasser, praktisch wie ein gutes Fangbuch.
+IDEA: wasserfestes Fangbuch mit Seekarte.
+PICTURE: die Karte mit Fangpunkten ist das Bild; Fotos der Fische in den Karten.
+COLOUR: tiefes Seeblau, Schilf-Grau als Fläche, Pose-Orange als Akzent.
+LAYOUT: Telefon: Tabs unten; ab 900px Karte links, Panel rechts.
+*/
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f3f6f6,#0a1c23);
+  --card:light-dark(#ffffff,#102a34);
+  --ink:light-dark(#0f2228,#e6f0f2);
+  --muted:light-dark(#5a6d73,#9bb2b8);
+  --line:light-dark(#dbe4e6,#1e3c47);
+  --lake:#0b3442;
+  --lake2:#14627a;
+  --pose:#ff6a2b;
+  --friend:#1fa3a8;
+  --r:14px;
+  --tabh:64px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Kopf */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + var(--safe-t)) 14px 8px;background:var(--lake);color:#fff;flex:none;z-index:5}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:34px;height:34px;stroke:none}
+.brand strong{display:block;font-size:19px;line-height:1.1;letter-spacing:.2px}
+.brand span{font-size:13px;opacity:.75}
+.top-actions{display:flex;align-items:center;gap:8px}
+.badge{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14)}
+.badge.online{background:var(--friend)}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer}
+
+/* Hauptbereich */
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);position:relative;overflow:hidden}
+#mapWrap{position:relative;display:none}
+#map{position:absolute;inset:0;background:#cfe0e4}
+#panel{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(var(--tabh) + 24px + var(--safe-b))}
+main[data-tab=map] #mapWrap{display:block}
+main[data-tab=map] #panel{display:none}
+.view{display:none;max-width:720px;margin:0 auto}
+main[data-tab=feed] #view-feed,main[data-tab=add] #view-add,main[data-tab=waters] #view-waters,
+main[data-tab=friends] #view-friends,main[data-tab=profile] #view-profile{display:block}
+main[data-tab=map] #view-feed{display:block}
+
+@media (min-width:900px){
+  main{grid-template-columns:minmax(0,1fr) 440px}
+  #mapWrap{display:block}
+  main[data-tab=map] #panel{display:block}
+  #panel{border-left:1px solid var(--line);padding-bottom:24px}
+}
+
+.view-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:28px;line-height:1.1;margin:0}
+h2{font-size:20px;margin:18px 0 8px}
+.hint{color:var(--muted);margin:0 0 12px;font-size:15px}
+
+/* Karten-Werkzeuge */
+.map-tools{position:absolute;top:10px;left:10px;right:56px;display:flex;gap:8px;flex-wrap:wrap;z-index:500}
+.tool,.tool-select{height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0 12px;cursor:pointer}
+.tool{width:44px;padding:0;display:grid;place-items:center}
+.pick-bar{position:absolute;left:10px;right:10px;bottom:calc(var(--tabh) + 14px + var(--safe-b));z-index:600;background:var(--lake);color:#fff;border-radius:var(--r);padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.pick-bar[hidden]{display:none}
+.pick-bar span{flex:1 1 200px}
+.pick-bar .btn:not(.primary){color:var(--ink)}
+@media (min-width:900px){.pick-bar{bottom:14px}}
+
+/* Tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-b))}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;font-size:12px;color:var(--muted);padding:4px 0;min-height:48px;cursor:pointer}
+.tabs button.on{color:var(--lake2);font-weight:600}
+:root[data-theme=dark] .tabs button.on{color:#6fd3d6}
+@media (prefers-color-scheme:dark){.tabs button.on{color:#6fd3d6}}
+.tab-add svg{background:var(--pose);color:#fff;border-radius:50%;width:34px;height:34px;padding:6px;margin-top:-6px}
+
+/* Buttons und Formulare */
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn.primary{background:var(--pose);border-color:var(--pose);color:#fff}
+.btn.danger{color:#c2361b}
+.btn:focus-visible,.tool:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tabs button:focus-visible{outline:3px solid var(--friend);outline-offset:2px}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-size:14px;color:var(--muted);font-weight:500}
+.form input,.form textarea,.form select,.search{width:100%;min-height:44px;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.row.end{display:flex;justify-content:flex-end;flex-wrap:wrap}
+.row.checks{display:flex;gap:18px;flex-wrap:wrap}
+.form .check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.check input{width:22px;height:22px;min-height:0}
+fieldset.loc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0;display:grid;gap:8px}
+fieldset.loc legend{font-size:14px;color:var(--muted);font-weight:500;padding:0 4px}
+.loc-text{font-size:15px}
+details.gear{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+details.gear summary{cursor:pointer;font-weight:500}
+details.gear[open]{display:grid;gap:10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+.search{margin-bottom:12px}
+
+/* Feed */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.cards{display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;display:grid;grid-template-columns:110px minmax(0,1fr)}
+.card .ph{background:linear-gradient(160deg,var(--lake2),var(--lake));min-height:110px;display:grid;place-items:center;color:rgba(255,255,255,.6)}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph svg{width:46px;height:46px}
+.card .bd{padding:10px 12px;display:grid;gap:2px;align-content:start}
+.card .t{font-weight:700;font-size:18px;line-height:1.2}
+.card .who{font-size:13px;color:var(--muted)}
+.card .meta{font-size:14px}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--friend) 18%,transparent);margin-right:4px;white-space:nowrap}
+.chip.me{background:color-mix(in srgb,var(--pose) 20%,transparent)}
+.empty{text-align:center;padding:36px 16px;color:var(--muted);border:2px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+
+/* Listen */
+.list{display:grid;gap:6px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;width:100%;min-height:52px}
+.li small{color:var(--muted);display:block}
+.li .n{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.box p{margin:0 0 10px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.code{font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:3px;background:var(--bg);padding:10px 14px;border-radius:10px;display:inline-block}
+
+/* Detail-Ansicht */
+dialog.sheet{border:0;padding:0;border-radius:18px;width:min(560px,94vw);max-height:90vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog.sheet::backdrop{background:rgba(5,20,26,.55)}
+#detailBody{padding:0 0 16px;overflow-y:auto;max-height:90vh}
+.gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#000}
+.gallery img{flex:none;width:100%;max-height:52vh;object-fit:contain;scroll-snap-align:center}
+.detail-in{padding:14px 16px 0;display:grid;gap:10px}
+.detail-in h2{margin:0;font-size:24px}
+.detail-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
+
+/* Leaflet-Marker */
+.pin{width:30px;height:40px}
+.pin svg{width:30px;height:40px;stroke:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.leaflet-popup-content{font:14px/1.4 "Barlow",system-ui,sans-serif;margin:10px 12px}
+.leaflet-popup-content b{font-size:15px}
+.pop-link{background:none;border:0;color:var(--lake2);padding:4px 0 0;cursor:pointer;font-weight:600}
+
+/* Hinweise */
+#toasts{position:fixed;top:calc(64px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:3000;display:grid;gap:8px;width:min(420px,92vw)}
+.toast{background:var(--lake);color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:drop .25s ease-out}
+@keyframes drop{from{transform:translateY(-10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (max-width:420px){.card{grid-template-columns:92px minmax(0,1fr)}.card .ph{min-height:92px}h1{font-size:24px}}
+
+/* Breite Bildschirme: Tabs als Leiste unter dem Kopf */
+@media (min-width:900px){
+  .tabs .only-narrow{display:none}
+  .top{order:-2}
+  .tabs{position:static!important;order:-1;justify-content:flex-start;gap:4px;padding:4px 10px;border-top:0;border-bottom:1px solid var(--line)}
+  .tabs button{flex:0 0 auto;flex-direction:row;gap:8px;padding:0 16px;font-size:15px;border-radius:10px}
+  .tabs button.on{background:color-mix(in srgb,var(--friend) 14%,transparent)}
+  .tab-add svg{width:26px;height:26px;padding:4px;margin:0}
+}

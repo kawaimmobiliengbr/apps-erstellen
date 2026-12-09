@@ -1,0 +1,77 @@
+// Stammdaten für Mecklenburg-Vorpommern.
+// Koordinaten der Gewässer sind ungefähre Mittelpunkte (für die automatische
+// Zuordnung eines Fangorts zum nächstgelegenen Gewässer). Eigene Gewässer
+// können in der App ergänzt werden.
+window.ANGEL_DATA = {
+  fischarten: [
+    "Hecht", "Zander", "Barsch", "Aal", "Karpfen", "Schleie", "Brassen (Blei)",
+    "Plötze", "Rotfeder", "Wels", "Kleine Maräne", "Große Maräne", "Quappe",
+    "Rapfen", "Döbel", "Aland", "Karausche", "Giebel", "Ukelei", "Kaulbarsch",
+    "Güster", "Graskarpfen", "Regenbogenforelle", "Bachforelle", "Meerforelle",
+    "Lachs", "Dorsch", "Hering", "Hornhecht", "Flunder", "Scholle", "Steinbutt",
+    "Wittling", "Makrele", "Meeräsche",
+  ],
+  methoden: [
+    "Spinnfischen", "Grundangeln", "Posenangeln", "Feedern", "Fliegenfischen",
+    "Vertikalangeln", "Dropshot", "Schleppangeln", "Brandungsangeln",
+    "Pilken (Kutter)", "Ansitz mit Köderfisch", "Stippen",
+  ],
+  koeder: [
+    "Gummifisch", "Wobbler", "Blinker", "Spinner", "Jerkbait", "Spinnerbait",
+    "Köderfisch (tot)", "Köderfisch (lebend, wo erlaubt)", "Tauwurm", "Rotwurm",
+    "Made", "Mais", "Boilie", "Teig", "Frolic/Pellet", "Pilker", "Beifänger",
+    "Wattwurm", "Seeringelwurm", "Fliege (Trocken)", "Nymphe", "Streamer",
+  ],
+  gewaesser: [
+    // Seenplatte
+    { name: "Müritz", typ: "See", lat: 53.43, lng: 12.70 },
+    { name: "Kölpinsee", typ: "See", lat: 53.505, lng: 12.56 },
+    { name: "Fleesensee", typ: "See", lat: 53.50, lng: 12.47 },
+    { name: "Malchower See", typ: "See", lat: 53.475, lng: 12.425 },
+    { name: "Plauer See", typ: "See", lat: 53.47, lng: 12.30 },
+    { name: "Drewitzer See", typ: "See", lat: 53.57, lng: 12.37 },
+    { name: "Krakower See", typ: "See", lat: 53.63, lng: 12.29 },
+    { name: "Tiefwarensee", typ: "See", lat: 53.53, lng: 12.69 },
+    { name: "Mirower See", typ: "See", lat: 53.27, lng: 12.81 },
+    { name: "Zierker See", typ: "See", lat: 53.36, lng: 13.03 },
+    { name: "Woblitzsee", typ: "See", lat: 53.32, lng: 13.08 },
+    { name: "Tollensesee", typ: "See", lat: 53.49, lng: 13.22 },
+    { name: "Feldberger Haussee", typ: "See", lat: 53.34, lng: 13.43 },
+    { name: "Breiter Luzin", typ: "See", lat: 53.355, lng: 13.47 },
+    { name: "Carwitzer See", typ: "See", lat: 53.31, lng: 13.43 },
+    { name: "Kummerower See", typ: "See", lat: 53.80, lng: 12.86 },
+    { name: "Malchiner See", typ: "See", lat: 53.71, lng: 12.62 },
+    { name: "Teterower See", typ: "See", lat: 53.78, lng: 12.58 },
+    { name: "Galenbecker See", typ: "See", lat: 53.63, lng: 13.73 },
+    // Westmecklenburg
+    { name: "Schweriner See (Außensee)", typ: "See", lat: 53.73, lng: 11.48 },
+    { name: "Schweriner See (Innensee)", typ: "See", lat: 53.62, lng: 11.45 },
+    { name: "Schaalsee", typ: "See", lat: 53.58, lng: 10.95 },
+    { name: "Neustädter See", typ: "See", lat: 53.37, lng: 11.57 },
+    { name: "Großer Sternberger See", typ: "See", lat: 53.70, lng: 11.84 },
+    { name: "Goldberger See", typ: "See", lat: 53.59, lng: 12.08 },
+    { name: "Dobbertiner See", typ: "See", lat: 53.62, lng: 12.06 },
+    { name: "Inselsee (Güstrow)", typ: "See", lat: 53.77, lng: 12.20 },
+    // Flüsse
+    { name: "Warnow", typ: "Fluss", lat: 54.09, lng: 12.13 },
+    { name: "Peene", typ: "Fluss", lat: 53.87, lng: 13.40 },
+    { name: "Elde", typ: "Fluss", lat: 53.40, lng: 11.80 },
+    { name: "Uecker", typ: "Fluss", lat: 53.68, lng: 13.95 },
+    { name: "Recknitz", typ: "Fluss", lat: 54.10, lng: 12.48 },
+    // Küste und Bodden
+    { name: "Wismarbucht", typ: "Küste", lat: 53.95, lng: 11.43 },
+    { name: "Salzhaff", typ: "Küste", lat: 54.06, lng: 11.62 },
+    { name: "Ostsee vor Kühlungsborn", typ: "Küste", lat: 54.17, lng: 11.75 },
+    { name: "Ostsee vor Warnemünde", typ: "Küste", lat: 54.21, lng: 12.07 },
+    { name: "Saaler Bodden", typ: "Bodden", lat: 54.33, lng: 12.50 },
+    { name: "Bodstedter Bodden", typ: "Bodden", lat: 54.38, lng: 12.63 },
+    { name: "Strelasund", typ: "Bodden", lat: 54.30, lng: 13.12 },
+    { name: "Kubitzer Bodden", typ: "Bodden", lat: 54.38, lng: 13.20 },
+    { name: "Großer Jasmunder Bodden", typ: "Bodden", lat: 54.50, lng: 13.45 },
+    { name: "Greifswalder Bodden", typ: "Bodden", lat: 54.22, lng: 13.55 },
+    { name: "Ostsee vor Rügen", typ: "Küste", lat: 54.62, lng: 13.60 },
+    { name: "Achterwasser", typ: "Bodden", lat: 54.00, lng: 13.95 },
+    { name: "Peenestrom", typ: "Bodden", lat: 53.97, lng: 13.83 },
+    { name: "Stettiner Haff (Kleines Haff)", typ: "Bodden", lat: 53.78, lng: 14.10 },
+  ],
+};
