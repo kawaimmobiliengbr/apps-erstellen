@@ -1,13 +1,12 @@
 -- Petri – Fangbuch MV: Datenbank für Supabase.
 -- Einmal komplett im Supabase SQL-Editor ausführen.
 
-create extension if not exists pgcrypto;
 
 -- Profile (eins pro Nutzer, wird bei Registrierung automatisch angelegt)
 create table if not exists public.profiles (
   id uuid primary key references auth.users on delete cascade,
   display_name text not null default 'Angler',
-  friend_code text unique not null default upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 6)),
+  friend_code text unique not null default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6)),
   created_at timestamptz not null default now()
 );
 
@@ -140,6 +139,16 @@ create policy "fotos lesen" on storage.objects for select to authenticated
 drop policy if exists "fotos löschen" on storage.objects;
 create policy "fotos löschen" on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Rechte für die Data API (nötig, wenn "Grant API access automatically" aus ist)
+grant usage on schema public to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.friendships to authenticated;
+grant select, insert, update, delete on public.catches to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+grant execute on function public.request_friend(text) to authenticated;
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
+revoke execute on function public.request_friend(text) from anon, public;
 
 -- Live-Updates für neue Fänge
 do $$ begin
