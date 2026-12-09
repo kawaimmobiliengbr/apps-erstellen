@@ -34,28 +34,17 @@ iPad und Mac und lässt sich wie eine App auf den Home-Bildschirm legen.
 Der Modus ergibt sich aus `config.js`: Sind `SUPABASE_URL` und `SUPABASE_ANON_KEY`
 eingetragen, läuft die App im Cloud-Modus.
 
-## Cloud einrichten (einmalig, ca. 15 Minuten)
+## Cloud (eingerichtet)
 
-1. Kostenloses Konto auf https://supabase.com anlegen, neues Projekt erstellen,
-   Region **Frankfurt (eu-central-1)**.
-2. Im Projekt: **SQL Editor** → Inhalt von [`supabase/schema.sql`](supabase/schema.sql)
-   einfügen → *Run*.
-3. **Project Settings → API**: `Project URL` und `anon public` Key in `config.js` eintragen.
-   (Der anon-Key ist für den Browser gedacht und darf öffentlich sein; geschützt wird über
-   die Zugriffsregeln in der Datenbank.)
-4. **Authentication → URL Configuration**: Site URL auf die Online-Adresse der App setzen.
-   Optional unter *Providers → Email* „Confirm email“ ausschalten, dann entfällt die
-   Bestätigungsmail.
-
-### Push-Mitteilungen bei geschlossener App (optional)
-
-1. VAPID-Schlüssel erzeugen: `npx web-push generate-vapid-keys`
-2. Öffentlichen Schlüssel in `config.js` als `VAPID_PUBLIC_KEY` eintragen.
-3. Edge Function anlegen: `supabase functions deploy notify-friends` (Code in
-   `supabase/functions/notify-friends/`), Secrets setzen:
-   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:deine@adresse`.
-4. **Database → Webhooks**: neuer Webhook auf Tabelle `catches`, Ereignis *Insert*,
-   Ziel: Edge Function `notify-friends`.
+- Supabase-Projekt **petri-angel-app**, Region Frankfurt (eu-central-1).
+- Datenbank: [`supabase/schema.sql`](supabase/schema.sql) (Tabellen, Zugriffsregeln, Fotospeicher)
+  und [`supabase/push.sql`](supabase/push.sql) (Push-Schlüssel, Trigger).
+- Edge Function `notify-friends` (Code in `supabase/functions/notify-friends/`), JWT-Prüfung aus;
+  sie liest jeden Fang selbst aus der Datenbank und benachrichtigt pro Fang nur einmal.
+- Die VAPID-Schlüssel für Web-Push erzeugt die Funktion beim ersten Aufruf selbst und legt sie
+  im nicht öffentlichen Schema `private` ab.
+- Nach jedem neuen Fang ruft ein Datenbank-Trigger (`catches_notify`, über pg_net) die Funktion auf.
+- Auth: E-Mail + Passwort, Bestätigungsmail ist an; Site URL = Online-Adresse der App.
 
 Auf **iPhone/iPad** funktionieren Push-Mitteilungen nur, wenn die App über
 *Teilen → Zum Home-Bildschirm* installiert und von dort geöffnet wurde (iOS 16.4+).

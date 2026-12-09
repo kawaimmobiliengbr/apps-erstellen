@@ -482,11 +482,11 @@
   }
 
   // ---------- Mitteilungen ----------
-  async function enableNotifications() {
+  async function enableNotifications(silent) {
     if (!("Notification" in window)) return toast("Dieses Gerät unterstützt hier keine Mitteilungen. Auf iPhone/iPad: App zum Home-Bildschirm hinzufügen und von dort öffnen.", 8000);
-    const p = await Notification.requestPermission();
+    const p = silent === true ? Notification.permission : await Notification.requestPermission();
     if (p !== "granted") return toast("Mitteilungen wurden nicht erlaubt.");
-    toast("Mitteilungen sind an.");
+    if (silent !== true) toast("Mitteilungen sind an.");
     if (store.mode === "cloud" && "serviceWorker" in navigator && "PushManager" in window) {
       try {
         const reg = await navigator.serviceWorker.ready;
@@ -525,6 +525,8 @@
     $("#modeBadge").classList.add("online");
     store.onNewCatch(notifyFriendCatch);
     await reload();
+    // Push-Abo still erneuern, wenn Mitteilungen schon erlaubt sind
+    try { if ("Notification" in window && Notification.permission === "granted") enableNotifications(true); } catch (e) {}
   }
 
   $$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
