@@ -39,3 +39,20 @@ grant select, delete on public.push_subscriptions to service_role;
 -- Jeder Fang löst höchstens einmal Mitteilungen aus
 alter table public.catches add column if not exists notified_at timestamptz;
 grant select, update (notified_at) on public.catches to service_role;
+
+-- Auslöser: nach jedem neuen Fang die Edge Function aufrufen (statt Dashboard-Webhook)
+create extension if not exists pg_net with schema extensions;
+create or replace function public.notify_friends_hook() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform net.http_post(
+    url := 'https://uwzlmdkgjptfvbkneftj.supabase.co/functions/v1/notify-friends',
+    body := jsonb_build_object('type', 'INSERT', 'record', jsonb_build_object('id', new.id)),
+    headers := '{"Content-Type": "application/json"}'::jsonb
+  );
+  return new;
+end $$;
+revoke execute on function public.notify_friends_hook() from public, anon, authenticated;
+drop trigger if exists catches_notify on public.catches;
+create trigger catches_notify after insert on public.catches
+  for each row execute function public.notify_friends_hook();
