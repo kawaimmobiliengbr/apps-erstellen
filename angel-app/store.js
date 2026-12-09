@@ -204,6 +204,12 @@
         .subscribe();
     }
     // Web-Push (App geschlossen)
+    async vapidKey() {
+      if (this.cfg.VAPID_PUBLIC_KEY) return this.cfg.VAPID_PUBLIC_KEY;
+      const { data, error } = await this.sb.functions.invoke("notify-friends", { body: { action: "init" } });
+      if (error) throw error;
+      return data.publicKey;
+    }
     async savePushSubscription(sub) {
       const j = sub.toJSON();
       const { error } = await this.sb.from("push_subscriptions").upsert(

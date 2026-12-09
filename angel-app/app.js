@@ -487,10 +487,11 @@
     const p = await Notification.requestPermission();
     if (p !== "granted") return toast("Mitteilungen wurden nicht erlaubt.");
     toast("Mitteilungen sind an.");
-    if (store.mode === "cloud" && CFG.VAPID_PUBLIC_KEY && "serviceWorker" in navigator && "PushManager" in window) {
+    if (store.mode === "cloud" && "serviceWorker" in navigator && "PushManager" in window) {
       try {
         const reg = await navigator.serviceWorker.ready;
-        const key = Uint8Array.from(atob(CFG.VAPID_PUBLIC_KEY.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((CFG.VAPID_PUBLIC_KEY.length + 3) % 4)), ch => ch.charCodeAt(0));
+        const pub = await store.vapidKey();
+        const key = Uint8Array.from(atob(pub.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((pub.length + 3) % 4)), ch => ch.charCodeAt(0));
         const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
         await store.savePushSubscription(sub);
       } catch (e) { console.warn(e); toast("Push bei geschlossener App konnte nicht eingerichtet werden."); }

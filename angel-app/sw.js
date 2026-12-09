@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen und Push-Mitteilungen anzeigen.
-const CACHE = "petri-v3";
+const CACHE = "petri-v4";
 const SHELL = [
   "./", "index.html", "styles.css", "app.js", "store.js", "data.js", "config.js",
   "manifest.webmanifest", "vendor/leaflet.js", "vendor/leaflet.css", "vendor/supabase.js",

@@ -1,21 +1,42 @@
-// Supabase Edge Function: schickt Push-Mitteilungen an alle Freunde,
-// wenn ein neuer Fang eingetragen wird.
-// Auslöser: Database Webhook auf INSERT in public.catches (siehe README).
-// Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (z. B. mailto:du@example.com)
+// Supabase Edge Function "notify-friends"
+// 1) Aufruf aus der App mit {action:"init"}: erzeugt beim ersten Mal die VAPID-Schlüssel
+//    und gibt den öffentlichen Schlüssel zurück.
+// 2) Aufruf durch Database Webhook (INSERT auf public.catches): schickt allen Freunden
+//    des Fängers eine Push-Mitteilung.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT")!,
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
-);
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+async function keys() {
+  let { data } = await sb.rpc("vapid_get");
+  if (!data) {
+    const k = webpush.generateVAPIDKeys();
+    await sb.rpc("vapid_set", { pub: k.publicKey, priv: k.privateKey });
+    ({ data } = await sb.rpc("vapid_get"));
+  }
+  return data as { public_key: string; private_key: string };
+}
 
 Deno.serve(async (req) => {
-  const { record } = await req.json();
-  if (!record || record.visibility === "private") return new Response("skip");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const body = await req.json().catch(() => ({}));
+  const k = await keys();
 
+  if (body.action === "init") {
+    return new Response(JSON.stringify({ publicKey: k.public_key }), {
+      headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+
+  const record = body.record;
+  if (!record || body.type !== "INSERT" || record.visibility === "private") return new Response("skip");
+
+  webpush.setVapidDetails("mailto:petri@example.invalid", k.public_key, k.private_key);
   const { data: me } = await sb.from("profiles").select("display_name").eq("id", record.user_id).single();
   const { data: fs } = await sb.from("friendships").select("requester,addressee")
     .eq("status", "accepted").or(`requester.eq.${record.user_id},addressee.eq.${record.user_id}`);
@@ -29,14 +50,15 @@ Deno.serve(async (req) => {
     body: `${me?.display_name ?? "Ein Freund"} hat einen ${record.species}${size} gefangen${record.water ? " am " + record.water : ""}.`,
     tag: record.id,
   });
-
+  let sent = 0;
   await Promise.all((subs ?? []).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+      sent++;
     } catch (e) {
-      // Abo abgelaufen: aufräumen
-      if (e.statusCode === 404 || e.statusCode === 410) await sb.from("push_subscriptions").delete().eq("id", s.id);
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await sb.from("push_subscriptions").delete().eq("id", s.id);
     }
   }));
-  return new Response("ok");
+  return new Response(`sent ${sent}`);
 });
