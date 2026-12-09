@@ -538,6 +538,7 @@
     let ok = false;
     try { ok = await store.init(); } catch (e) { console.error(e); toast("Speicher konnte nicht geöffnet werden."); }
     if (store.mode === "cloud") {
+      $("#modeBadge").textContent = ok ? "Cloud" : "Abgemeldet";
       if (ok) await afterLogin(); else { go("profile"); return; }
     } else {
       await reload();
