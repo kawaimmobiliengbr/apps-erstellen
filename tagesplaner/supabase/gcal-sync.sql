@@ -3,6 +3,9 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
+-- Die Funktion schreibt mit der service_role (Projekt hat automatische GRANTs aus)
+grant select, insert, update on public.tagesplan_entries to service_role;
+
 do $$ begin
   perform cron.unschedule('tagesplan-gcal-sync');
 exception when others then null; end $$;
