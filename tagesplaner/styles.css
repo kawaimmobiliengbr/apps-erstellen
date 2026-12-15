@@ -243,3 +243,17 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
   dialog.sheet { margin: auto; }
 }
 @media (min-width: 1400px) { .year { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ynotes li { font-size: 12px; } }
+
+/* Abgleich */
+.sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; vertical-align: middle; }
+[data-sync="ok"] .sync-dot { background: var(--privat); opacity: 1; }
+[data-sync="sync"] .sync-dot { background: var(--arbeit); opacity: 1; animation: pulse 1s infinite alternate; }
+[data-sync="offline"] .sync-dot { background: var(--land); opacity: 1; }
+[data-sync="error"] .sync-dot { background: var(--hol); opacity: 1; }
+@keyframes pulse { to { opacity: .3; } }
+.icon.sync-btn { position: relative; } .icon.sync-btn .sync-dot { position: absolute; right: 3px; top: 5px; }
+.acct h4 { margin: 0 0 6px; font-size: 15px; } .acct p { margin: 0 0 8px; }
+.login { display: flex; flex-direction: column; gap: 8px; }
+.login input { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.acct-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.empty.hint { border: 1px solid color-mix(in srgb, var(--arbeit) 35%, transparent); }

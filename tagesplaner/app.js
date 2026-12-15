@@ -36,7 +36,7 @@ function load() {
   S.entries = S.entries || [];
   S.prefs = Object.assign({}, DEFAULT_PREFS, S.prefs || {});
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); if (typeof Sync !== "undefined") Sync.changed(); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /* ---------- Feiertage ---------- */
@@ -235,6 +235,7 @@ function renderDay() {
         <div class="grid-body">${hoursGutter()}${timeColumn(ds, clashes, false)}</div>
       </div>
       <div class="day-panel">
+        ${Sync.enabled && !Sync.user && !S.prefs.hideLoginHint ? `<div class="empty hint"><b>Handy und Mac abgleichen</b><p>Melde dich in den Einstellungen an, dann sind deine Einträge auf allen Geräten gleich.</p><div class="acct-btns"><button class="btn small primary" data-action="settings">Anmelden</button><button class="btn small ghost" data-action="hidehint">Später</button></div></div>` : ""}
         ${empty ? `<div class="empty"><b>Noch nichts geplant.</b><p>Lege mit <b>+</b> deinen ersten Block an, zum Beispiel Arbeit von 6:30 bis 15:30, Mo–Fr. Oder lade in den Einstellungen eine Beispielwoche.</p></div>` : ""}
         <div class="card tasks-card">
           <h3>Aufgaben <span class="count">${tasks.filter(o => isDone(o.e, ds)).length}/${tasks.length}</span></h3>
@@ -477,6 +478,7 @@ document.addEventListener("click", ev => {
     else if (act === "today") { cur = parse(todayStr()); render(); }
     else if (act === "new") openEditor(null, iso(cur));
     else if (act === "settings") openSettings();
+    else if (act === "hidehint") { S.prefs.hideLoginHint = true; localStorage.setItem(KEY, JSON.stringify(S)); render(); }
     return;
   }
   const v = t.closest("[data-view]"); if (v) { setView(v.dataset.view); return; }
@@ -528,9 +530,11 @@ function openSettings() {
   $("#set-land").checked = S.prefs.showLand;
   $("#set-kein").checked = S.prefs.showKein;
   $("#set-start").value = String(S.prefs.dayStart);
+  renderAcct();
   sdlg.showModal();
 }
-sdlg.addEventListener("change", () => {
+sdlg.addEventListener("change", ev => {
+  if (ev.target.closest("#acct")) return;
   S.prefs.showLand = $("#set-land").checked; S.prefs.showKein = $("#set-kein").checked;
   S.prefs.dayStart = +$("#set-start").value; save(); render();
 });
@@ -569,7 +573,49 @@ function loadDemo() {
   save(); render(); alertBox("Beispielwoche geladen. Löschen geht über Einstellungen.");
 }
 
+/* ---------- Konto & Abgleich ---------- */
+const SYNC_TXT = { off: "Nicht angemeldet", sync: "Gleicht ab …", ok: "Abgeglichen", offline: "Offline, gleicht später ab", error: "Fehler beim Abgleich" };
+function renderAcct() {
+  const box = $("#acct"); if (!box) return;
+  $$(".sync-btn").forEach(b => (b.dataset.sync = Sync.user ? Sync.status : "off"));
+  const st = $(".side .sync-text"); if (st) st.textContent = Sync.user ? `${SYNC_TXT[Sync.status]} · Einstellungen` : "Einstellungen";
+  if (!Sync.enabled) { box.innerHTML = `<p class="muted small">Abgleich nicht verfügbar.</p>`; return; }
+  if (Sync.user) {
+    box.innerHTML = `<h4>Konto &amp; Abgleich</h4>
+      <p class="small">Angemeldet als <b>${esc(Sync.user.email)}</b><br><span class="sync-state" data-sync="${Sync.status}"><span class="sync-dot"></span> ${SYNC_TXT[Sync.status]}</span>${Sync.status === "error" ? `<br><span class="muted">${esc(Sync.error)}</span>` : ""}</p>
+      <p class="muted small">Auf iPhone und Mac mit demselben Konto anmelden, dann sind alle Einträge auf beiden Geräten gleich.</p>
+      <div class="acct-btns"><button type="button" class="btn" id="sync-now">Jetzt abgleichen</button><button type="button" class="btn ghost" id="logout">Abmelden</button></div>`;
+    $("#sync-now").onclick = () => Sync.syncNow();
+    $("#logout").onclick = async () => { await Sync.signOut(); renderAcct(); render(); };
+  } else if (!box.querySelector("#login")) {
+    box.innerHTML = `<h4>Konto &amp; Abgleich</h4>
+      <p class="muted small">Melde dich an, damit iPhone und Mac dieselben Einträge haben. Es ist dasselbe Konto wie bei Petri.</p>
+      <div id="login" class="login">
+        <input type="email" id="lg-mail" placeholder="E-Mail" autocomplete="username">
+        <input type="password" id="lg-pw" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password">
+        <div class="acct-btns"><button type="button" class="btn primary" id="lg-in">Anmelden</button><button type="button" class="btn" id="lg-up">Konto anlegen</button></div>
+        <p class="small" id="lg-msg"></p>
+      </div>`;
+    const msg = t => ($("#lg-msg").textContent = t);
+    const creds = () => [$("#lg-mail").value.trim(), $("#lg-pw").value];
+    $("#lg-in").onclick = async () => { try { msg("Melde an …"); await Sync.signIn(...creds()); msg(""); renderAcct(); render(); } catch (e) { msg(/invalid/i.test(e.message) ? "E-Mail oder Passwort stimmt nicht." : /confirm/i.test(e.message) ? "Bitte erst den Link in der Bestätigungsmail öffnen." : e.message); } };
+    $("#lg-up").onclick = async () => { try { msg("Lege Konto an …"); const confirm = await Sync.signUp(...creds()); msg(confirm ? "Fast fertig: Bitte den Link in der Bestätigungsmail öffnen, dann hier anmelden." : ""); renderAcct(); } catch (e) { msg(e.message); } };
+  }
+}
+window.onRemoteChange = () => {
+  if (document.querySelector("#editor[open]")) { window._pendingRender = true; return; }
+  const y = isDesk() ? view.scrollTop : scrollY;
+  const g = $(".day .grid", view), gy = g ? g.scrollTop : null;
+  render();
+  if (isDesk()) view.scrollTop = y; else scrollTo(0, y);
+  const g2 = $(".day .grid", view); if (g2 && gy != null) g2.scrollTop = gy;
+};
+dlg.addEventListener("close", () => { if (window._pendingRender) { window._pendingRender = false; window.onRemoteChange(); } });
+Sync.onChange(renderAcct);
+
 /* ---------- Start ---------- */
 load();
 render();
+renderAcct();
+Sync.init().then(() => { renderAcct(); render(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");

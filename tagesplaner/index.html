@@ -32,7 +32,7 @@
       <div><i class="sw hol-land"></i>Feiertag nur in anderen Ländern</div>
       <div><i class="sw clash"></i>Überschneidung</div>
     </div>
-    <button class="btn ghost wide" data-action="settings">⚙︎ Einstellungen</button>
+    <button class="btn ghost wide sync-btn" data-action="settings"><span class="sync-dot"></span> <span class="sync-text">Einstellungen</span></button>
   </aside>
 
   <main class="main">
@@ -44,7 +44,7 @@
           <button class="icon" data-action="next" aria-label="Weiter">›</button>
         </div>
         <h1 id="title"></h1>
-        <button class="icon only-phone" data-action="settings" aria-label="Einstellungen">⚙︎</button>
+        <button class="icon only-phone sync-btn" data-action="settings" aria-label="Einstellungen"><span class="sync-dot"></span>⚙︎</button>
       </div>
       <div class="row2">
         <div class="seg" id="views">
@@ -128,12 +128,14 @@
       <button class="btn primary small">Fertig</button>
     </div>
     <div class="sheet-body">
+      <div class="acct" id="acct"></div>
+      <hr>
       <label class="check"><input type="checkbox" id="set-land"> Feiertage anderer Bundesländer zeigen (in MV kein frei)</label>
       <label class="check"><input type="checkbox" id="set-kein"> Heiligabend und Silvester zeigen</label>
       <label class="field"><span>Tagesansicht startet um</span>
         <select id="set-start"></select></label>
       <hr>
-      <p class="muted">Deine Einträge liegen nur auf diesem Gerät (im Browser). Zum Übertragen auf ein anderes Gerät: hier exportieren und dort importieren.</p>
+      <p class="muted small">Sicherung als Datei (zusätzlich zum Abgleich):</p>
       <button type="button" class="btn wide" id="export">Einträge exportieren (Datei)</button>
       <label class="btn wide file">Einträge importieren<input type="file" id="import" accept="application/json,.json"></label>
       <button type="button" class="btn wide" id="demo">Beispielwoche laden</button>
@@ -144,7 +146,10 @@
 
 <div id="pop" class="pop" hidden></div>
 
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
 <script src="holidays.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
