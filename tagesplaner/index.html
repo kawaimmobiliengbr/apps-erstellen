@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tagesplan">
+<title>Tagesplan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><b>Tagesplan</b></div>
+    <button class="btn primary wide" data-action="new">+ Neuer Eintrag</button>
+    <div id="mini" class="mini"></div>
+    <div class="side-block">
+      <h4>Aufgaben heute</h4>
+      <div id="side-tasks"></div>
+    </div>
+    <div class="side-block legend">
+      <h4>Legende</h4>
+      <div><i class="sw arbeit"></i>Arbeit</div>
+      <div><i class="sw privat"></i>Privat</div>
+      <div><i class="sw hol-mv"></i>Feiertag in MV (frei)</div>
+      <div><i class="sw hol-land"></i>Feiertag nur in anderen Ländern</div>
+      <div><i class="sw clash"></i>Überschneidung</div>
+    </div>
+    <button class="btn ghost wide sync-btn" data-action="settings"><span class="sync-dot"></span> <span class="sync-text">Einstellungen</span></button>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div class="row1">
+        <div class="nav">
+          <button class="icon" data-action="prev" aria-label="Zurück">‹</button>
+          <button class="btn small" data-action="today">Heute</button>
+          <button class="icon" data-action="next" aria-label="Weiter">›</button>
+        </div>
+        <h1 id="title"></h1>
+        <button class="icon only-phone sync-btn" data-action="settings" aria-label="Einstellungen"><span class="sync-dot"></span>⚙︎</button>
+      </div>
+      <div class="row2">
+        <div class="seg" id="views">
+          <button data-view="day">Tag</button>
+          <button data-view="week">Woche</button>
+          <button data-view="month">Monat</button>
+          <button data-view="year">Jahr</button>
+        </div>
+        <div class="seg filter" id="filter">
+          <button data-filter="all">Alle</button>
+          <button data-filter="privat">Privat</button>
+          <button data-filter="arbeit">Arbeit</button>
+        </div>
+      </div>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+
+<button class="fab only-phone" data-action="new" aria-label="Neuer Eintrag">+</button>
+
+<dialog id="editor" class="sheet">
+  <form method="dialog" id="form">
+    <div class="sheet-head">
+      <button type="button" class="btn ghost" data-action="close">Abbrechen</button>
+      <b id="ed-title">Neuer Eintrag</b>
+      <button type="submit" class="btn primary small" value="save">Sichern</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg full" id="ed-type">
+        <button type="button" data-type="block">Termin / Zeitblock</button>
+        <button type="button" data-type="task">Aufgabe</button>
+      </div>
+      <input name="title" placeholder="Was steht an? z. B. Arbeit, Gym, Zahnarzt" required autocomplete="off">
+      <div class="seg full" id="ed-cat">
+        <button type="button" data-cat="privat">Privat</button>
+        <button type="button" data-cat="arbeit">Arbeit</button>
+      </div>
+      <label class="field"><span>Datum</span><input type="date" name="date" required></label>
+      <label class="check"><input type="checkbox" name="allDay"> <span id="allday-label">Ganztägig</span></label>
+      <div class="times">
+        <label class="field"><span>Von</span><input type="time" name="start" step="300"></label>
+        <label class="field"><span>Bis</span><input type="time" name="end" step="300"></label>
+      </div>
+      <label class="field"><span>Wiederholen</span>
+        <select name="repeat">
+          <option value="none">Nie</option>
+          <option value="daily">Täglich</option>
+          <option value="weekly">Wöchentlich an bestimmten Tagen</option>
+          <option value="monthly">Monatlich (gleicher Tag)</option>
+          <option value="yearly">Jährlich</option>
+        </select>
+      </label>
+      <div id="rep-weekly" class="rep-weekly">
+        <div class="days" id="ed-days"></div>
+        <div class="presets">
+          <button type="button" class="chip" data-preset="1,2,3,4,5">Mo–Fr</button>
+          <button type="button" class="chip" data-preset="6,0">Wochenende</button>
+          <label class="field inline"><span>alle</span><select name="interval"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><span>Wochen</span></label>
+        </div>
+        <label class="check"><input type="checkbox" name="skipHolidays"> Nicht an Feiertagen in MV</label>
+      </div>
+      <label class="field" id="rep-until"><span>Wiederholen bis (leer = immer)</span><input type="date" name="until"></label>
+      <textarea name="notes" rows="3" placeholder="Notiz (optional)"></textarea>
+      <div id="scope" class="scope">
+        <span>Gilt für</span>
+        <div class="seg full">
+          <button type="button" data-scope="one">Nur diesen Tag</button>
+          <button type="button" data-scope="all">Alle Wiederholungen</button>
+        </div>
+      </div>
+      <button type="button" class="btn danger wide" data-action="delete" id="ed-delete">Löschen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" class="sheet">
+  <form method="dialog">
+    <div class="sheet-head">
+      <span></span><b>Einstellungen</b>
+      <button class="btn primary small">Fertig</button>
+    </div>
+    <div class="sheet-body">
+      <div class="acct" id="acct"></div>
+      <hr>
+      <label class="check"><input type="checkbox" id="set-land"> Feiertage anderer Bundesländer zeigen (in MV kein frei)</label>
+      <label class="check"><input type="checkbox" id="set-kein"> Heiligabend und Silvester zeigen</label>
+      <label class="field"><span>Tagesansicht startet um</span>
+        <select id="set-start"></select></label>
+      <hr>
+      <p class="muted small">Sicherung als Datei (zusätzlich zum Abgleich):</p>
+      <button type="button" class="btn wide" id="export">Einträge exportieren (Datei)</button>
+      <label class="btn wide file">Einträge importieren<input type="file" id="import" accept="application/json,.json"></label>
+      <button type="button" class="btn wide" id="demo">Beispielwoche laden</button>
+      <button type="button" class="btn danger wide" id="wipe">Alle Einträge löschen</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="pop" class="pop" hidden></div>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="holidays.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
