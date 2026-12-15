@@ -365,8 +365,8 @@ function render() {
   const v = S.prefs.view;
   $$("#views button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $$("#filter button").forEach(b => b.classList.toggle("on", b.dataset.filter === S.prefs.filter));
-  document.body.dataset.view = v;
-  document.body.dataset.filter = S.prefs.filter;
+  document.body.dataset.curView = v;
+  document.body.dataset.curFilter = S.prefs.filter;
   renderTitle();
   ({ day: renderDay, week: renderWeek, month: renderMonth, year: renderYear })[v]();
   if (isDesk()) renderSide();
@@ -384,7 +384,7 @@ function openEditor(id, occDate, preset = {}) {
     id, occDate,
     type: e ? e.type : (preset.type || "block"),
     cat: e ? e.cat : (preset.cat || (S.prefs.filter === "all" ? "privat" : S.prefs.filter)),
-    scope: "all",
+    scope: rec ? "one" : "all",
     days: e && e.repeat && e.repeat.days ? [...e.repeat.days] : [parse(occDate || iso(cur)).getDay()],
   };
   $("#ed-title").textContent = e ? "Eintrag bearbeiten" : "Neuer Eintrag";
@@ -419,7 +419,7 @@ function syncEditor() {
 }
 dlg.addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) { if (ev.target === dlg) dlg.close(); return; }
-  if (b.dataset.type) { edit.type = b.dataset.type; if (edit.type === "task" && !edit.id) form.allDay.checked = !form.start.value; }
+  if (b.dataset.type) { edit.type = b.dataset.type; if (!edit.id) form.allDay.checked = edit.type === "task" && !form.start.value; }
   else if (b.dataset.cat) edit.cat = b.dataset.cat;
   else if (b.dataset.scope) edit.scope = b.dataset.scope;
   else if (b.dataset.day) { const d = +b.dataset.day; edit.days = edit.days.includes(d) ? edit.days.filter(x => x !== d) : [...edit.days, d]; }
@@ -494,8 +494,8 @@ document.addEventListener("click", ev => {
     else if (act === "hidehint") { S.prefs.hideLoginHint = true; localStorage.setItem(KEY, JSON.stringify(S)); render(); }
     return;
   }
-  const v = t.closest("[data-view]"); if (v) { setView(v.dataset.view); return; }
-  const f = t.closest("[data-filter]"); if (f) { setFilter(f.dataset.filter); return; }
+  const v = t.closest("#views [data-view]"); if (v) { setView(v.dataset.view); return; }
+  const f = t.closest("#filter [data-filter]"); if (f) { setFilter(f.dataset.filter); return; }
   const gm = t.closest("[data-gomonth]"); if (gm) { cur = new Date(cur.getFullYear(), +gm.dataset.gomonth, 1); setView("month"); return; }
   const g = t.closest("[data-goday]"); if (g) { goDay(g.dataset.goday); return; }
   // Klick in leere Zeitspalte: neuer Block zu dieser Uhrzeit
