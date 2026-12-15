@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen. Erst Netz (für Updates), sonst Cache.
-const CACHE = "tagesplan-v5";
+const CACHE = "tagesplan-v6";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "holidays.js", "sync.js", "config.js", "vendor/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "fonts/league-spartan-latin-700-normal.woff2", "fonts/league-spartan-latin-800-normal.woff2", "icons/icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
