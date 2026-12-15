@@ -67,8 +67,8 @@ h1, h2, h3, .hero-year { font-family: var(--head); letter-spacing: .01em; }
   border: 2px solid transparent; transition: transform .15s, box-shadow .15s; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .card:hover { transform: translateY(-2px); }
 .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.card .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, transparent 30%, rgba(10,11,13,.85) 100%); }
+.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.card .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.2) 0%, transparent 22%, rgba(10,11,13,.55) 52%, rgba(10,11,13,.93) 100%); }
 .card .tag { position: absolute; top: 10px; left: 10px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
   background: rgba(15,16,18,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-left: 3px solid var(--cat); }
 .card .tick { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8);
@@ -145,6 +145,7 @@ h1, h2, h3, .hero-year { font-family: var(--head); letter-spacing: .01em; }
   .bar .seg { flex: 1; } .bar .seg button { flex: 1; padding: 6px 6px; }
   .fab { display: block; }
   .collage { grid-template-columns: 1fr 1fr; grid-auto-rows: 170px; gap: 10px; }
+  .collage .card.tall { grid-column: span 2; grid-row: span 2; }
   .card h3 { font-size: 16px; } .card p { display: none; } .card .tag { font-size: 10.5px; max-width: calc(100% - 56px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .stamp { display: none; }
   .badge { font-size: 10px; }

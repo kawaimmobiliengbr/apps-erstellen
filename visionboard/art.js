@@ -1,11 +1,13 @@
 // Bereiche und gezeichnete Platzhalter-Bilder (bis eigene Fotos drin sind)
 const CATS = [
+  { id: "immobilien", name: "Immobilien",           icon: "🏘️", c: ["#1c2a3a", "#6f8fb3", "#d6e2ef"] },
   { id: "gesundheit", name: "Gesundheit & Fitness", icon: "💪", c: ["#1f4d3f", "#67b5a3", "#c8ece3"] },
   { id: "finanzen",   name: "Finanzen",             icon: "💶", c: ["#4a3410", "#e2a73c", "#f6dcaa"] },
   { id: "beruf",      name: "Beruf & KAWA",         icon: "🏢", c: ["#22262c", "#8d7a52", "#e2a73c"] },
   { id: "familie",    name: "Familie & Freunde",    icon: "❤️", c: ["#4a1f2a", "#d9707f", "#f7cdd3"] },
   { id: "reisen",     name: "Reisen & Erlebnisse",  icon: "✈️", c: ["#163a5c", "#5aa7d8", "#cfe8f7"] },
   { id: "hobby",      name: "Hobbys & Angeln",      icon: "🎣", c: ["#0f3a40", "#3f9aa0", "#bfe6e4"] },
+  { id: "lifestyle",  name: "Lifestyle & Belohnungen", icon: "✨", c: ["#2b2118", "#b8925a", "#efe0c4"] },
   { id: "zuhause",    name: "Zuhause",              icon: "🏡", c: ["#3d2a1d", "#c08a5b", "#f0d9c2"] },
   { id: "ich",        name: "Persönlich wachsen",   icon: "🌱", c: ["#2d2545", "#9a87d6", "#ddd5f5"] },
 ];
@@ -31,7 +33,7 @@ function artFor(catId, seed, emoji) {
     <circle cx="${sx}" cy="${sy}" r="34" fill="#fff3d6" opacity=".85"/>
     <circle cx="${sx}" cy="${sy}" r="58" fill="#fff3d6" opacity=".15"/>
     ${ground}
-    <text x="200" y="${water ? 175 : 165}" font-size="96" text-anchor="middle" dominant-baseline="middle">${emoji || cat.icon}</text>
+    <text x="200" y="${water ? 105 : 100}" font-size="80" text-anchor="middle" dominant-baseline="middle">${emoji || cat.icon}</text>
   </svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }

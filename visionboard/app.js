@@ -105,7 +105,7 @@ function statusBadge(g) {
 
 function card(g, i) {
   const cat = catById(g.cat);
-  const tall = layout === "collage" && (hash(g.id) % 3 === 0) ? " tall" : "";
+  const tall = layout === "collage" && g.photo ? " tall" : "";
   return `<article class="card ${g.status}${tall}" data-id="${g.id}" style="--cat:${cat.c[1]}" tabindex="0">
     <img alt="" data-img="${g.id}" src="${artFor(g.cat, g.id, g.emoji)}">
     <div class="shade"></div>
