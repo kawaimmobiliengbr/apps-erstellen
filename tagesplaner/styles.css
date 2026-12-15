@@ -1,23 +1,17 @@
+/* KAWA-Design: dunkles Anthrazit, Gold als Akzent, fette Überschriften (League Spartan) */
+@font-face { font-family: "League Spartan"; src: url(fonts/league-spartan-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "League Spartan"; src: url(fonts/league-spartan-latin-800-normal.woff2) format("woff2"); font-weight: 800; font-display: swap; }
 :root {
-  --bg: #f6f5f2; --panel: #fff; --ink: #1c1d1f; --muted: #6d7075; --line: #e6e3dd; --line2: #f0eee9;
-  --accent: #1c1d1f;
-  --arbeit: #2f6bd8; --arbeit-bg: #e6eefc; --arbeit-ink: #173d82;
-  --privat: #1a9467; --privat-bg: #e1f4ec; --privat-ink: #0e5a3e;
-  --hol: #d23b3b; --hol-bg: #fde9e7; --land: #a07a2c; --land-bg: #f7efdc;
-  --clash: #e8590c;
-  --r: 12px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.06);
+  --bg: #16181b; --panel: #212429; --ink: #f4f1ea; --muted: #9a9ea6; --line: #32363d; --line2: #2a2e34;
+  --accent: #e2a73c; --on-accent: #1a1b1e; --gold: #e2a73c;
+  --arbeit: #e2a73c; --arbeit-bg: #3a2f1b; --arbeit-ink: #f6dcaa;
+  --privat: #67b5a3; --privat-bg: #1d3530; --privat-ink: #c8ece3;
+  --hol: #ff6b6b; --hol-bg: #3b2224; --land: #a99be0; --land-bg: #2b2740;
+  --clash: #ff5d8f;
+  --r: 14px; --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35);
+  --head: "League Spartan", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171a; --panel: #1e2125; --ink: #eceef0; --muted: #9a9fa6; --line: #2d3136; --line2: #24272b;
-    --accent: #eceef0;
-    --arbeit: #5b8ef0; --arbeit-bg: #1d2b47; --arbeit-ink: #c4d6fb;
-    --privat: #35b885; --privat-bg: #16362a; --privat-ink: #bdebd8;
-    --hol: #ff6b6b; --hol-bg: #3a2022; --land: #d9b36a; --land-bg: #342b1a;
-    --shadow: 0 1px 2px rgba(0,0,0,.3);
-  }
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -257,3 +251,44 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
 .login input { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
 .acct-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .empty.hint { border: 1px solid color-mix(in srgb, var(--arbeit) 35%, transparent); }
+
+/* KAWA-Typo und Akzente */
+.row1 h1, .brand b, .card h3, .ym h3, .mini-h, .wday header b, .wh b, .acct h4, .sheet-head b, .empty b, .mc-d .num { font-family: var(--head); letter-spacing: -.01em; }
+.row1 h1 { font-weight: 800; font-size: 21px; }
+.btn.primary, .chip.on, .fab { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.seg { background: #1b1e22; border: 1px solid var(--line); }
+.seg button.on { background: var(--panel); color: var(--gold); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+body[data-filter="arbeit"] .filter button.on { background: var(--arbeit); color: var(--on-accent); }
+body[data-filter="privat"] .filter button.on { background: var(--privat); color: #10201c; }
+.mc.today .num, .wh.today b, .yd span.today { background: var(--gold) !important; color: var(--on-accent) !important; }
+.wday.today header b { color: var(--gold); }
+.ym.cur { box-shadow: 0 0 0 2px var(--gold), var(--shadow); }
+.now, .now::before { background: var(--gold); }
+.mini .yd span.sel { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.pop { background: var(--gold); color: var(--on-accent); }
+.top { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+.side { background: #1a1c20 !important; }
+.brand small { display: block; font-size: 10.5px; color: var(--gold); letter-spacing: .14em; font-weight: 700; text-transform: uppercase; font-family: var(--head); margin-top: -2px; }
+.ev.task { background: var(--panel); }
+.line input[type=checkbox], .ev input[type=checkbox] { accent-color: var(--privat); }
+.line.arbeit input, .ev.arbeit input { accent-color: var(--arbeit); }
+input[type=date], input[type=time] { color-scheme: dark; }
+
+/* Aufgaben im Block */
+.ev-n { white-space: pre-wrap; margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.ev-tasks { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.ev-task { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 45%, transparent); cursor: pointer; font-size: 12.5px; color: var(--ink); }
+.ev-task:hover { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.ev-task .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ev-task .t { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev-task input { width: 16px !important; height: 16px !important; }
+.ev-task.done .n { text-decoration: line-through; color: var(--muted); }
+.week .ev-task { padding: 2px 4px; font-size: 11px; gap: 4px; } .week .ev-task input { width: 13px !important; height: 13px !important; }
+.day .ev-task .n { white-space: normal; overflow: visible; }
+.ev-task .t { flex: none; }
+.ev-task .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.ev-task .tx .t { font-size: 10.5px; margin-bottom: 1px; }
+/* Uhrzeit oben rechts in der Ecke des Aufgabenfelds */
+.ev-task { position: relative; }
+.ev-task .tx .t { position: absolute; top: 3px; right: 7px; font-size: 10px; margin: 0; line-height: 1; }
+.ev-task:has(.t) .tx { padding-top: 9px; padding-right: 4px; }
