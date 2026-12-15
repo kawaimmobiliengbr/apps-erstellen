@@ -35,8 +35,8 @@ button { cursor: pointer; }
 .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--muted); }
 .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .seg.full { display: flex; } .seg.full button { flex: 1; }
-body[data-filter="arbeit"] .filter button.on { background: var(--arbeit); color: #fff; }
-body[data-filter="privat"] .filter button.on { background: var(--privat); color: #fff; }
+body[data-cur-filter="arbeit"] .filter button.on { background: var(--arbeit); color: #fff; }
+body[data-cur-filter="privat"] .filter button.on { background: var(--privat); color: #fff; }
 .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 5px 11px; font-weight: 600; font-size: 13.5px; }
 .chip.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 
@@ -258,8 +258,8 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
 .btn.primary, .chip.on, .fab { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .seg { background: #1b1e22; border: 1px solid var(--line); }
 .seg button.on { background: var(--panel); color: var(--gold); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
-body[data-filter="arbeit"] .filter button.on { background: var(--arbeit); color: var(--on-accent); }
-body[data-filter="privat"] .filter button.on { background: var(--privat); color: #10201c; }
+body[data-cur-filter="arbeit"] .filter button.on { background: var(--arbeit); color: var(--on-accent); }
+body[data-cur-filter="privat"] .filter button.on { background: var(--privat); color: #10201c; }
 .mc.today .num, .wh.today b, .yd span.today { background: var(--gold) !important; color: var(--on-accent) !important; }
 .wday.today header b { color: var(--gold); }
 .ym.cur { box-shadow: 0 0 0 2px var(--gold), var(--shadow); }
