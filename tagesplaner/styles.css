@@ -273,3 +273,15 @@ body[data-filter="privat"] .filter button.on { background: var(--privat); color:
 .line input[type=checkbox], .ev input[type=checkbox] { accent-color: var(--privat); }
 .line.arbeit input, .ev.arbeit input { accent-color: var(--arbeit); }
 input[type=date], input[type=time] { color-scheme: dark; }
+
+/* Aufgaben im Block */
+.ev-n { white-space: pre-wrap; margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.ev-tasks { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.ev-task { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 45%, transparent); cursor: pointer; font-size: 12.5px; color: var(--ink); }
+.ev-task:hover { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.ev-task .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ev-task .t { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev-task input { width: 16px !important; height: 16px !important; }
+.ev-task.done .n { text-decoration: line-through; color: var(--muted); }
+.week .ev-task { padding: 2px 4px; font-size: 11px; gap: 4px; } .week .ev-task input { width: 13px !important; height: 13px !important; }
+.day .ev-task .n { white-space: normal; overflow: visible; }
