@@ -286,3 +286,5 @@ input[type=date], input[type=time] { color-scheme: dark; }
 .week .ev-task { padding: 2px 4px; font-size: 11px; gap: 4px; } .week .ev-task input { width: 13px !important; height: 13px !important; }
 .day .ev-task .n { white-space: normal; overflow: visible; }
 .ev-task .t { flex: none; }
+.ev-task .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.ev-task .tx .t { font-size: 10.5px; margin-bottom: 1px; }

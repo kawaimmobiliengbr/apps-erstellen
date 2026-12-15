@@ -193,7 +193,7 @@ function timeColumn(ds, clashes, compact) {
       <div class="ev-t">${task ? `<input type="checkbox" data-done="${o.e.id}" data-date="${ds}" ${isDone(o.e, ds) ? "checked" : ""}>` : ""}<b>${esc(o.e.title)}</b>${c ? ' <span class="warn">⚠︎</span>' : ""}</div>
       <div class="ev-s">${timeLabel(o)}${!compact && o.e.cat ? " · " + (o.e.cat === "arbeit" ? "Arbeit" : "Privat") : ""}</div>
       ${o.e.notes && height > (compact ? 90 : 50) ? `<div class="ev-n">${esc(o.e.notes)}</div>` : ""}
-      ${tasks.length && height > 50 ? `<div class="ev-tasks">${tasks.map(t => `<div class="ev-task ${isDone(t.e, ds) ? "done" : ""}" data-open="${t.e.id}" data-date="${ds}" title="${esc(t.e.title)}"><input type="checkbox" data-done="${t.e.id}" data-date="${ds}" ${isDone(t.e, ds) ? "checked" : ""} aria-label="erledigt"><span class="n">${esc(t.e.title)}</span>${t.timed && !compact ? `<span class="t">${fmtMin(t.s)}</span>` : ""}</div>`).join("")}</div>` : ""}
+      ${tasks.length && height > 50 ? `<div class="ev-tasks">${tasks.map(t => `<div class="ev-task ${isDone(t.e, ds) ? "done" : ""}" data-open="${t.e.id}" data-date="${ds}" title="${esc(t.e.title)}"><input type="checkbox" data-done="${t.e.id}" data-date="${ds}" ${isDone(t.e, ds) ? "checked" : ""} aria-label="erledigt"><span class="tx">${t.timed && !compact ? `<span class="t">${fmtMin(t.s)}${t.e.end ? "–" + fmtMin(t.en) : ""} Uhr</span>` : ""}<span class="n">${esc(t.e.title)}</span></span></div>`).join("")}</div>` : ""}
     </div>`;
   }
   if (ds === todayStr()) {
