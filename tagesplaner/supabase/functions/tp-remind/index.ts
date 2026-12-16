@@ -129,9 +129,11 @@ Deno.serve(async (req) => {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY"))!);
     const { data: k } = await sb.rpc("vapid_get");
     if (!k) return json({ ok: false, error: "VAPID-Schlüssel fehlen" }, 500);
-    webpush.setVapidDetails("mailto:tagesplan@example.invalid", k.public_key, k.private_key);
+    // Apple verlangt einen gültigen Absender (mailto: oder https:), sonst wird die Mitteilung abgelehnt
+    webpush.setVapidDetails("https://kawaimmobiliengbr.github.io/apps-erstellen/tagesplaner/", k.public_key, k.private_key);
     const body = await req.json().catch(() => ({}));
 
+    const errors: string[] = [];
     const send = async (subs: any[], payload: object) => {
       let sent = 0;
       await Promise.all(subs.map(async (s) => {
@@ -140,6 +142,8 @@ Deno.serve(async (req) => {
           sent++;
         } catch (e) {
           const code = (e as { statusCode?: number }).statusCode;
+          const msg = `${code ?? ""} ${(e as { body?: string }).body ?? (e as Error).message ?? e}`.trim();
+          errors.push(msg); console.error("push failed", s.endpoint.slice(0, 40), msg);
           if (code === 404 || code === 410) await sb.from("tagesplan_push_subs").delete().eq("endpoint", s.endpoint);
         }
       }));
@@ -152,7 +156,7 @@ Deno.serve(async (req) => {
       if (!u?.user) return json({ ok: false, error: "Nicht angemeldet" }, 401);
       const { data: subs } = await sb.from("tagesplan_push_subs").select("*").eq("user_id", u.user.id);
       const sent = await send(subs || [], { title: "Tagesplan", body: "Test: Erinnerungen kommen auf diesem Gerät an.", tag: "tp-test" });
-      return json({ ok: true, geraete: (subs || []).length, gesendet: sent });
+      return json({ ok: true, geraete: (subs || []).length, gesendet: sent, fehler: errors });
     }
 
     // Zeitgesteuert: alle Nutzer mit Push-Abo
