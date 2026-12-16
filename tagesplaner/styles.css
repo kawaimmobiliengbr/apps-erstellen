@@ -300,3 +300,6 @@ html, body { overscroll-behavior-y: none; }
 }
 .ev.tiny .ev-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev.tiny .ev-s { flex: none; white-space: nowrap; padding-right: 4px; }
+.ev.tiny .ev-t input { flex: none; }
+.ev.tiny .ev-s { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.week .ev.tiny .ev-s { display: none; }
