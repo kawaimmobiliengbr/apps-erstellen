@@ -175,9 +175,10 @@ function timeColumn(ds, clashes, compact) {
     if (t.timed) host = blocks.filter(roomy).filter(b => t.s >= b.s && t.s < b.en).sort((a, b) => (b.e.cat === t.e.cat) - (a.e.cat === t.e.cat) || (a.en - a.s) - (b.en - b.s))[0];
     else host = blocks.filter(roomy).filter(b => b.e.cat === t.e.cat).sort((a, b) => (b.en - b.s) - (a.en - a.s))[0];
     if (host) (host.tasks = host.tasks || []).push(t);
-    else if (t.timed) loose.push(Object.assign(t, { col: 0, cols: 1, overlay: true }));
+    else if (t.timed) loose.push(t);
   }
-  const laid = blocks.concat(loose);
+  // Aufgaben ohne passenden Block stehen wie Termine linksbündig in der Spalte
+  const laid = loose.length ? layoutColumns(blocks.concat(loose)) : blocks;
   let html = `<div class="col" data-col="${ds}" style="height:${24 * H}px">`;
   for (let h = 0; h < 24; h++) html += `<div class="hl" style="top:${h * H}px"></div>`;
   if (isFreeMV(ds)) html += `<div class="col-hol"></div>`;
