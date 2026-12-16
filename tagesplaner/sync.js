@@ -25,6 +25,7 @@ const Sync = (() => {
       listeners.forEach(f => f());
     });
     if (session) start();
+    if (session) setTimeout(() => { try { if (Notification.permission === "granted") Sync.enablePush(true).catch(() => {}); } catch (_) {} }, 1500);
     addEventListener("online", () => session && run());
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && session) run(); });
   }
@@ -143,5 +144,39 @@ const Sync = (() => {
       return !data.session; // true = Bestätigungsmail nötig
     },
     async signOut() { await sb.auth.signOut(); },
+    // Erinnerungen als Push-Mitteilung (auch wenn die App zu ist)
+    pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; },
+    async pushActive() {
+      if (!this.pushSupported() || Notification.permission !== "granted") return false;
+      const reg = await navigator.serviceWorker.getRegistration();
+      return !!(reg && await reg.pushManager.getSubscription());
+    },
+    async enablePush(silent) {
+      if (!session) throw new Error("Bitte zuerst anmelden.");
+      if (!this.pushSupported()) throw new Error("Auf dem iPhone gehen Mitteilungen nur, wenn die App über „Zum Home-Bildschirm“ installiert ist und von dort geöffnet wird.");
+      const perm = silent ? Notification.permission : await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("Mitteilungen wurden nicht erlaubt. Das kannst du in den Einstellungen des Geräts ändern.");
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const { data: pub, error } = await sb.rpc("vapid_public_key");
+        if (error || !pub) throw new Error("Schlüssel für Mitteilungen fehlt.");
+        const key = Uint8Array.from(atob(pub.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((pub.length + 3) % 4)), ch => ch.charCodeAt(0));
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      }
+      const j = sub.toJSON();
+      const { error } = await sb.from("tagesplan_push_subs").upsert({ user_id: session.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
+      if (error) throw error;
+    },
+    async disablePush() {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) { if (sb) await sb.from("tagesplan_push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
+    },
+    async testPush() {
+      const { data, error } = await sb.functions.invoke("tp-remind", { body: { action: "test" } });
+      if (error) throw error;
+      return data;
+    },
   };
 })();
