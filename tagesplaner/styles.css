@@ -292,3 +292,14 @@ input[type=date], input[type=time] { color-scheme: dark; }
 .ev-task { position: relative; }
 .ev-task .tx .t { position: absolute; top: 3px; right: 7px; font-size: 10px; margin: 0; line-height: 1; }
 .ev-task:has(.t) .tx { padding-top: 9px; padding-right: 4px; }
+
+/* Kopfleiste auf dem iPhone deckend, damit beim Ziehen nichts verschwommen durchscheint */
+html, body { overscroll-behavior-y: none; }
+@media (max-width: 899px) {
+  .top { background: var(--bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+.ev.tiny .ev-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev.tiny .ev-s { flex: none; white-space: nowrap; padding-right: 4px; }
+.ev.tiny .ev-t input { flex: none; }
+.ev.tiny .ev-s { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.week .ev.tiny .ev-s { display: none; }

@@ -169,15 +169,16 @@ function timeColumn(ds, clashes, compact) {
   // Aufgaben in den passenden Block legen: mit Uhrzeit in den Block, der dann läuft;
   // ohne Uhrzeit in den längsten Block des gleichen Bereichs (z. B. Arbeit).
   const loose = [];
-  const roomy = b => (b.en - b.s) / 60 * H > 50; // nur Blöcke mit Platz für eine Aufgabenliste
+  const roomy = b => (b.en - b.s) / 60 * H > 80; // nur Blöcke mit Platz für eine Aufgabenliste
   for (const t of all.filter(o => o.e.type === "task")) {
     let host;
     if (t.timed) host = blocks.filter(roomy).filter(b => t.s >= b.s && t.s < b.en).sort((a, b) => (b.e.cat === t.e.cat) - (a.e.cat === t.e.cat) || (a.en - a.s) - (b.en - b.s))[0];
     else host = blocks.filter(roomy).filter(b => b.e.cat === t.e.cat).sort((a, b) => (b.en - b.s) - (a.en - a.s))[0];
     if (host) (host.tasks = host.tasks || []).push(t);
-    else if (t.timed) loose.push(Object.assign(t, { col: 0, cols: 1, overlay: true }));
+    else if (t.timed) loose.push(t);
   }
-  const laid = blocks.concat(loose);
+  // Aufgaben ohne passenden Block stehen wie Termine linksbündig in der Spalte
+  const laid = loose.length ? layoutColumns(blocks.concat(loose)) : blocks;
   let html = `<div class="col" data-col="${ds}" style="height:${24 * H}px">`;
   for (let h = 0; h < 24; h++) html += `<div class="hl" style="top:${h * H}px"></div>`;
   if (isFreeMV(ds)) html += `<div class="col-hol"></div>`;
@@ -194,7 +195,7 @@ function timeColumn(ds, clashes, compact) {
       <div class="ev-t">${task ? `<input type="checkbox" data-done="${o.e.id}" data-date="${ds}" ${isDone(o.e, ds) ? "checked" : ""}>` : ""}<b>${esc(o.e.title)}</b>${c ? ' <span class="warn">⚠︎</span>' : ""}</div>
       <div class="ev-s">${timeLabel(o)}${!compact && o.e.cat ? " · " + (o.e.cat === "arbeit" ? "Arbeit" : "Privat") : ""}</div>
       ${o.e.notes && height > (compact ? 90 : 50) ? `<div class="ev-n">${esc(o.e.notes)}</div>` : ""}
-      ${tasks.length && height > 50 ? `<div class="ev-tasks">${tasks.map(t => `<div class="ev-task ${isDone(t.e, ds) ? "done" : ""}" data-open="${t.e.id}" data-date="${ds}" title="${esc(t.e.title)}"><input type="checkbox" data-done="${t.e.id}" data-date="${ds}" ${isDone(t.e, ds) ? "checked" : ""} aria-label="erledigt"><span class="tx">${t.timed && !compact ? `<span class="t">${fmtMin(t.s)}${t.e.end ? "–" + fmtMin(t.en) : ""} Uhr</span>` : ""}<span class="n">${esc(t.e.title)}</span></span></div>`).join("")}</div>` : ""}
+      ${tasks.length && height > 80 ? `<div class="ev-tasks">${tasks.map(t => `<div class="ev-task ${isDone(t.e, ds) ? "done" : ""}" data-open="${t.e.id}" data-date="${ds}" title="${esc(t.e.title)}"><input type="checkbox" data-done="${t.e.id}" data-date="${ds}" ${isDone(t.e, ds) ? "checked" : ""} aria-label="erledigt"><span class="tx">${t.timed && !compact ? `<span class="t">${fmtMin(t.s)}${t.e.end ? "–" + fmtMin(t.en) : ""} Uhr</span>` : ""}<span class="n">${esc(t.e.title)}</span></span></div>`).join("")}</div>` : ""}
     </div>`;
   }
   if (ds === todayStr()) {
