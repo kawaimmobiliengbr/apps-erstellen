@@ -169,10 +169,11 @@ function timeColumn(ds, clashes, compact) {
   // Aufgaben in den passenden Block legen: mit Uhrzeit in den Block, der dann läuft;
   // ohne Uhrzeit in den längsten Block des gleichen Bereichs (z. B. Arbeit).
   const loose = [];
+  const roomy = b => (b.en - b.s) / 60 * H > 50; // nur Blöcke mit Platz für eine Aufgabenliste
   for (const t of all.filter(o => o.e.type === "task")) {
     let host;
-    if (t.timed) host = blocks.filter(b => t.s >= b.s && t.s < b.en).sort((a, b) => (b.e.cat === t.e.cat) - (a.e.cat === t.e.cat) || (a.en - a.s) - (b.en - b.s))[0];
-    else host = blocks.filter(b => b.e.cat === t.e.cat).sort((a, b) => (b.en - b.s) - (a.en - a.s))[0];
+    if (t.timed) host = blocks.filter(roomy).filter(b => t.s >= b.s && t.s < b.en).sort((a, b) => (b.e.cat === t.e.cat) - (a.e.cat === t.e.cat) || (a.en - a.s) - (b.en - b.s))[0];
+    else host = blocks.filter(roomy).filter(b => b.e.cat === t.e.cat).sort((a, b) => (b.en - b.s) - (a.en - a.s))[0];
     if (host) (host.tasks = host.tasks || []).push(t);
     else if (t.timed) loose.push(Object.assign(t, { col: 0, cols: 1, overlay: true }));
   }
@@ -398,8 +399,9 @@ function openEditor(id, occDate, preset = {}) {
   form.until.value = e && e.repeat && e.repeat.until || "";
   form.skipHolidays.checked = e && e.repeat ? !!e.repeat.skipHol : false;
   form.notes.value = e ? (e.notes || "") : "";
+  [...form.remind.options].filter(o => o.dataset.custom).forEach(o => o.remove());
   const rv = String(e && e.remind != null && e.remind !== "" ? e.remind : 15);
-  if (![...form.remind.options].some(o => o.value === rv)) form.remind.add(new Option(`${rv} Minuten vorher`, rv));
+  if (![...form.remind.options].some(o => o.value === rv)) { const o = new Option(`${rv} Minuten vorher`, rv); o.dataset.custom = "1"; form.remind.add(o); }
   form.remind.value = rv;
   $("#scope").hidden = !rec;
   $("#ed-delete").hidden = !e;
