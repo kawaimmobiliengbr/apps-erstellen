@@ -169,10 +169,11 @@ function timeColumn(ds, clashes, compact) {
   // Aufgaben in den passenden Block legen: mit Uhrzeit in den Block, der dann läuft;
   // ohne Uhrzeit in den längsten Block des gleichen Bereichs (z. B. Arbeit).
   const loose = [];
+  const roomy = b => (b.en - b.s) / 60 * H > 50; // nur Blöcke mit Platz für eine Aufgabenliste
   for (const t of all.filter(o => o.e.type === "task")) {
     let host;
-    if (t.timed) host = blocks.filter(b => t.s >= b.s && t.s < b.en).sort((a, b) => (b.e.cat === t.e.cat) - (a.e.cat === t.e.cat) || (a.en - a.s) - (b.en - b.s))[0];
-    else host = blocks.filter(b => b.e.cat === t.e.cat).sort((a, b) => (b.en - b.s) - (a.en - a.s))[0];
+    if (t.timed) host = blocks.filter(roomy).filter(b => t.s >= b.s && t.s < b.en).sort((a, b) => (b.e.cat === t.e.cat) - (a.e.cat === t.e.cat) || (a.en - a.s) - (b.en - b.s))[0];
+    else host = blocks.filter(roomy).filter(b => b.e.cat === t.e.cat).sort((a, b) => (b.en - b.s) - (a.en - a.s))[0];
     if (host) (host.tasks = host.tasks || []).push(t);
     else if (t.timed) loose.push(Object.assign(t, { col: 0, cols: 1, overlay: true }));
   }
@@ -398,6 +399,10 @@ function openEditor(id, occDate, preset = {}) {
   form.until.value = e && e.repeat && e.repeat.until || "";
   form.skipHolidays.checked = e && e.repeat ? !!e.repeat.skipHol : false;
   form.notes.value = e ? (e.notes || "") : "";
+  [...form.remind.options].filter(o => o.dataset.custom).forEach(o => o.remove());
+  const rv = String(e && e.remind != null && e.remind !== "" ? e.remind : 15);
+  if (![...form.remind.options].some(o => o.value === rv)) { const o = new Option(`${rv} Minuten vorher`, rv); o.dataset.custom = "1"; form.remind.add(o); }
+  form.remind.value = rv;
   $("#scope").hidden = !rec;
   $("#ed-delete").hidden = !e;
   syncEditor();
@@ -410,6 +415,7 @@ function syncEditor() {
   $$("#scope button").forEach(b => b.classList.toggle("on", b.dataset.scope === edit.scope));
   $("#allday-label").textContent = edit.type === "task" ? "Ohne Uhrzeit" : "Ganztägig";
   $(".times").hidden = form.allDay.checked;
+  $("#ed-remind").hidden = form.allDay.checked;
   const rep = form.repeat.value;
   $("#rep-weekly").hidden = rep !== "weekly";
   $("#rep-until").hidden = rep === "none";
@@ -445,6 +451,7 @@ form.addEventListener("submit", ev => {
     start: form.allDay.checked ? "" : form.start.value,
     end: form.allDay.checked ? "" : form.end.value,
     notes: form.notes.value.trim(),
+    remind: +form.remind.value,
   };
   const repeat = rep === "none" ? { type: "none" } : {
     type: rep, until: form.until.value || "",
@@ -544,6 +551,7 @@ function openSettings() {
   $("#set-kein").checked = S.prefs.showKein;
   $("#set-start").value = String(S.prefs.dayStart);
   renderAcct();
+  renderPush();
   sdlg.showModal();
 }
 sdlg.addEventListener("change", ev => {
@@ -599,7 +607,7 @@ function renderAcct() {
       <p class="muted small">Auf iPhone und Mac mit demselben Konto anmelden, dann sind alle Einträge auf beiden Geräten gleich.</p>
       <div class="acct-btns"><button type="button" class="btn" id="sync-now">Jetzt abgleichen</button><button type="button" class="btn ghost" id="logout">Abmelden</button></div>`;
     $("#sync-now").onclick = () => Sync.syncNow();
-    $("#logout").onclick = async () => { await Sync.signOut(); renderAcct(); render(); };
+    $("#logout").onclick = async () => { await Sync.disablePush().catch(() => {}); await Sync.signOut(); renderAcct(); renderPush(); render(); };
   } else if (!box.querySelector("#login")) {
     box.innerHTML = `<h4>Konto &amp; Abgleich</h4>
       <p class="muted small">Melde dich an, damit iPhone und Mac dieselben Einträge haben. Es ist dasselbe Konto wie bei Petri.</p>
@@ -611,9 +619,24 @@ function renderAcct() {
       </div>`;
     const msg = t => ($("#lg-msg").textContent = t);
     const creds = () => [$("#lg-mail").value.trim(), $("#lg-pw").value];
-    $("#lg-in").onclick = async () => { try { msg("Melde an …"); await Sync.signIn(...creds()); msg(""); renderAcct(); render(); } catch (e) { msg(/invalid/i.test(e.message) ? "E-Mail oder Passwort stimmt nicht." : /confirm/i.test(e.message) ? "Bitte erst den Link in der Bestätigungsmail öffnen." : e.message); } };
+    $("#lg-in").onclick = async () => { try { msg("Melde an …"); await Sync.signIn(...creds()); msg(""); renderAcct(); renderPush(); render(); } catch (e) { msg(/invalid/i.test(e.message) ? "E-Mail oder Passwort stimmt nicht." : /confirm/i.test(e.message) ? "Bitte erst den Link in der Bestätigungsmail öffnen." : e.message); } };
     $("#lg-up").onclick = async () => { try { msg("Lege Konto an …"); const confirm = await Sync.signUp(...creds()); msg(confirm ? "Fast fertig: Bitte den Link in der Bestätigungsmail öffnen, dann hier anmelden." : ""); renderAcct(); } catch (e) { msg(e.message); } };
   }
+}
+async function renderPush() {
+  const box = $("#push"); if (!box) return;
+  if (!Sync.enabled || !Sync.user) { box.innerHTML = `<h4>Erinnerungen</h4><p class="muted small">Zum Einschalten zuerst oben anmelden.</p>`; return; }
+  const on = await Sync.pushActive().catch(() => false);
+  box.innerHTML = `<h4>Erinnerungen</h4>
+    <p class="small">${on ? "✓ Mitteilungen sind auf diesem Gerät an." : "Mitteilungen sind auf diesem Gerät aus."}</p>
+    <p class="muted small">Standard: 15 Minuten vor jedem Eintrag mit Uhrzeit. Pro Eintrag änderbar (oder „Keine“). Auf dem iPhone die App über „Teilen → Zum Home-Bildschirm“ installieren und von dort öffnen.</p>
+    <div class="acct-btns">${on ? `<button type="button" class="btn" id="push-test">Test-Mitteilung</button><button type="button" class="btn ghost" id="push-off">Ausschalten</button>` : `<button type="button" class="btn primary" id="push-on">Erinnerungen einschalten</button>`}</div>
+    <p class="small" id="push-msg"></p>`;
+  const msg = t => ($("#push-msg").textContent = t);
+  const b1 = $("#push-on"), b2 = $("#push-test"), b3 = $("#push-off");
+  if (b1) b1.onclick = async () => { try { msg("Schalte ein …"); await Sync.enablePush(); await renderPush(); $("#push-msg").textContent = "Fertig. Du bekommst jetzt Erinnerungen."; } catch (e) { msg(e.message || String(e)); } };
+  if (b2) b2.onclick = async () => { try { msg("Sende …"); const r = await Sync.testPush(); msg(r && r.gesendet ? "Test-Mitteilung ist unterwegs." : "Es ist kein Gerät angemeldet. Bitte aus- und wieder einschalten."); } catch (e) { msg(e.message || String(e)); } };
+  if (b3) b3.onclick = async () => { try { await Sync.disablePush(); await renderPush(); } catch (e) { msg(e.message || String(e)); } };
 }
 window.onRemoteChange = () => {
   if (document.querySelector("#editor[open]")) { window._pendingRender = true; return; }
@@ -628,6 +651,8 @@ Sync.onChange(renderAcct);
 
 /* ---------- Start ---------- */
 load();
+{ const d = new URLSearchParams(location.search).get("d"); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) { cur = parse(d); S.prefs.view = "day"; history.replaceState(null, "", location.pathname); } }
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", ev => { const d = ev.data && ev.data.goto; if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) goDay(d); });
 render();
 renderAcct();
 Sync.init().then(() => { renderAcct(); render(); });
