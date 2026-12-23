@@ -35,6 +35,7 @@
   <symbol id="i-suche" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L21 21"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></symbol>
   <symbol id="i-griff" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
 </defs></svg>
 
@@ -54,13 +55,15 @@
   <main id="inhalt" tabindex="-1"></main>
 </div>
 
-<dialog id="blatt" class="blatt"></dialog>
-<dialog id="frage" class="blatt klein"></dialog>
+<dialog tabindex="-1" id="blatt" class="blatt"></dialog>
+<dialog tabindex="-1" id="frage" class="blatt klein"></dialog>
 <div id="live" class="live" hidden></div>
 <div id="hinweis" class="hinweis" role="status" hidden></div>
 <div id="druck"></div>
 
 <script src="katalog.js"></script>
+<script src="videos.js"></script>
+<script src="neu.js"></script>
 <script src="plan.js"></script>
 <script src="himmel.js"></script>
 <script src="app.js"></script>

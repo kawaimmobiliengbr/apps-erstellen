@@ -2,6 +2,7 @@
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const SCHLUESSEL = "zuendplan-v1";
+window.VIDEOS = window.VIDEOS || new Map(); window.NEU = window.NEU || { stand: "", artikel: [] }; // falls noch eine ältere index.html aus dem Speicher kommt
 const KAT = new Map(KATALOG.map(p => [p.id, p]));
 const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
@@ -53,7 +54,7 @@ function bildHtml(p, gross) {
   return `<span class="bild ${gross ? "gross" : ""}" style="${farbe(p)}">${icon(p.typ)}${img}</span>`;
 }
 // Bild nicht erreichbar: das gezeichnete Symbol darunter bleibt sichtbar
-document.addEventListener("error", e => { if (e.target.tagName === "IMG" && e.target.closest(".bild")) e.target.remove(); }, true);
+document.addEventListener("error", e => { if (e.target.tagName === "IMG" && e.target.closest(".bild, .vorschau")) e.target.remove(); }, true);
 const wuchtHtml = p => { const w = ZP.wucht(p); return `<span class="wucht" role="img" aria-label="Wucht ${w} von 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= w ? "an" : ""}"></i>`).join("")}</span>`; };
 function metaText(p) {
   const w = ZP.werte(p), t = [];
@@ -94,8 +95,9 @@ function tab(t) { $("#hinweis").hidden = true; S.tab = t; sichern(); zeichnen();
 
 // ---------- Bestand ----------
 function zeigeBestand(m) {
+  const n = neueArtikel().map(id => KAT.get(id).name), neues = n.length ? `<div class="tipp"><span><b>${mehr(n.length, "neuer Artikel", "neue Artikel")} für dich:</b> ${esc(n.slice(0, 4).join(", "))}${n.length > 4 ? ` und ${n.length - 4} weitere` : ""}</span><div class="reihe"><button class="k haupt" data-a="neue">Ansehen und übernehmen</button><button class="k" data-a="neue-weg">Nicht jetzt</button></div></div>` : "";
   if (!S.bestand.length) {
-    m.innerHTML = `<div class="titelzeile"><div><h1>Bestand</h1></div></div>
+    m.innerHTML = `<div class="titelzeile"><div><h1>Bestand</h1></div></div>${neues}
       <div class="leer"><h2>Was hast du dieses Jahr da?</h2>
       <p>Such deine Batterien, Raketen, Böller und Bombenrohre in der Liste mit ${KATALOG.length} Artikeln. Schusszahl, Brenndauer und Bild kommen automatisch mit. Was fehlt, trägst du selbst ein.</p>
       <div class="reihe"><button class="k haupt" data-a="katalog">${icon("suche")}Artikel suchen</button><button class="k" data-a="eigener">Selbst eintragen</button></div>
@@ -106,12 +108,13 @@ function zeigeBestand(m) {
   let h = `<div class="titelzeile"><div><h1>Bestand</h1><p class="leise">${mehr(S.bestand.length, "Artikel", "Artikel")}, rund ${nf(schuss)} Schuss</p></div>
     <div class="reihe"><button class="k haupt" data-a="katalog">${icon("suche")}Artikel suchen</button><button class="k" data-a="eigener">Selbst eintragen</button></div></div>`;
   const pl = plan(), drin = pl ? ZP.verplant(pl) : new Map();
+  h += neues;
   if (!pl) h += `<div class="tipp"><span>Alles eingetragen? Dann lass dir daraus einen Zündplan vorschlagen.</span><button class="k haupt" data-a="neuer-plan">Zündplan erstellen</button></div>`;
   for (const typ of Object.keys(ZP.TYPEN)) {
     const l = S.bestand.filter(p => p.typ === typ); if (!l.length) continue;
     h += `<section class="gruppe" style="--f:var(--${typ})"><h2>${icon(typ)}${ZP.TYPEN[typ].mehrzahl} <small>${l.reduce((n, p) => n + p.menge, 0)}</small></h2><div class="karten">` +
-      l.map(p => `<div class="artikel"><button class="bild" style="${farbe(p)}" data-a="bearbeiten" data-id="${esc(p.id)}" aria-label="${esc(p.name)} bearbeiten">${icon(p.typ)}${p.foto || p.bild ? `<img src="${esc(p.foto || p.bild)}" class="${p.foto ? "foto" : ""}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</button>
-        <button class="info" data-a="bearbeiten" data-id="${esc(p.id)}"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)} ${wuchtHtml(p)}${pl && ZP.planTyp(p) !== "sortiment" && p.typ !== "sonstiges" && !drin.get(p.id) ? `<br>nicht im Plan` : ""}</span></button>
+      l.map(p => `<div class="artikel"><button class="bild" style="${farbe(p)}" data-a="infos" data-id="${esc(p.id)}" tabindex="-1" aria-hidden="true">${icon(p.typ)}${p.foto || p.bild ? `<img src="${esc(p.foto || p.bild)}" class="${p.foto ? "foto" : ""}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</button>
+        <button class="info" data-a="infos" data-id="${esc(p.id)}"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)} ${wuchtHtml(p)}${pl && ZP.planTyp(p) !== "sortiment" && p.typ !== "sonstiges" && !drin.get(p.id) ? `<br>nicht im Plan` : ""}</span></button>
         ${zaehlerHtml(p)}</div>`).join("") + `</div></section>`;
   }
   m.innerHTML = h;
@@ -133,6 +136,10 @@ let blattNeu = null, ungespeichert = false;
 function blatt(html, sel = "#blatt") {
   const d = $(sel); hinweisRetten(); if (sel === "#blatt") ungespeichert = false; d.innerHTML = html;
   if (!d.open) d.showModal();
+  else { // nur neu gezeichnet: Fokus und „Rückgängig“ im Dialog behalten
+    if (document.activeElement === document.body) d.focus();
+    const h = $("#hinweis"); if (!h.hidden) d.append(h);
+  }
   return d;
 }
 function zu(sel = "#blatt") { const d = $(sel); hinweisRetten(); if (d.open) d.close(); d.innerHTML = ""; if (sel === "#blatt") { blattNeu = null; ungespeichert = false; } }
@@ -148,7 +155,7 @@ $$("dialog").forEach(d => {
   let unten = false; d.addEventListener("pointerdown", e => { unten = daneben(e); });
   d.addEventListener("click", e => { if (unten && daneben(e)) schliessen(d); unten = false; });
 });
-const kopf = t => `<div class="blattkopf"><h2>${t}</h2><button class="rund zu" data-a="zu" aria-label="Schließen">×</button></div>`;
+const kopf = (t, zurueck) => `<div class="blattkopf">${zurueck ? `<button class="rund" id="zurueck" style="margin-left:-10px" aria-label="Zurück">${icon("zurueck")}</button>` : ""}<h2>${t}</h2><button class="rund zu" data-a="zu" aria-label="Schließen">×</button></div>`;
 // eigene Rückfrage statt Browser-Fenster
 function frage(titel, text, ja, fn, gefahr) {
   blatt(`${kopf(esc(titel))}<div class="blattinhalt"><p>${text}</p><div class="reihe" style="margin-top:18px"><button class="k" data-a="zu">Abbrechen</button><button class="k ${gefahr ? "weg" : "haupt"}" id="ja">${esc(ja)}</button></div></div>`, "#frage");
@@ -177,20 +184,20 @@ function finden() {
   l = basis.map(x => { const u = teile3(x.name); let g = 0; t.forEach(k => { if (u.has(k)) g++; }); return [x.p, g / (t.size + u.size - g)]; }).filter(x => x[1] > 0.22).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return { l: l.map(x => x[0]), aehnlich: true };
 }
-function zeigeKatalog() {
-  suche = { q: "", typ: "", quelle: "", max: 60 };
+function zeigeKatalog(wieder) {
+  if (wieder !== true) suche = { q: "", typ: "", quelle: "", max: 60 };
   blatt(`${kopf("Artikel suchen")}
     <div style="padding:0 18px 10px;flex:none;display:grid;gap:9px">
-      <label class="suchfeld">${icon("suche")}<input type="search" id="q" placeholder="Name, z. B. Sharknado" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Artikel suchen"></label>
-      <div class="chips" id="quellen">${QUELLEN.map(x => `<button class="chip" data-quelle="${x}">${x}</button>`).join("")}</div>
-      <select id="typfilter" aria-label="Art"><option value="">Alle Arten</option>${Object.entries(ZP.TYPEN).map(([k, t]) => `<option value="${k}">${t.mehrzahl}</option>`).join("")}</select>
+      <label class="suchfeld">${icon("suche")}<input type="search" id="q" value="${esc(suche.q)}" placeholder="Name, z. B. Sharknado" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Artikel suchen"></label>
+      <div class="chips" id="quellen">${QUELLEN.map(x => `<button class="chip ${suche.quelle === x ? "an" : ""}" data-quelle="${x}">${x}</button>`).join("")}</div>
+      <select id="typfilter" aria-label="Art"><option value="">Alle Arten</option>${Object.entries(ZP.TYPEN).map(([k, t]) => `<option value="${k}" ${suche.typ === k ? "selected" : ""}>${t.mehrzahl}</option>`).join("")}</select>
     </div>
     <div class="blattinhalt" id="treffer"></div>
     <div class="blattfuss"><button class="k haupt breit" data-a="zu" id="kat-fertig">Fertig</button></div>`);
   const liste = () => {
     const { l, aehnlich } = finden(), z = l.slice(0, suche.max), q = suche.q.trim();
     $("#treffer").innerHTML = (aehnlich ? `<p class="leise klein" style="margin-bottom:8px">${l.length ? "Nicht genau gefunden. Meintest du:" : "Nichts gefunden."}</p>` : `<p class="leise klein" style="margin-bottom:8px">${mehr(l.length, "Artikel", "Artikel")}</p>`) +
-      `<div class="karten" style="grid-template-columns:minmax(0,1fr)">` + z.map(k => { const p = artikel(k.id); return `<div class="artikel">${bildHtml(k)}<span class="info"><span class="name">${esc(k.name)}</span><span class="meta">${metaText(k)}${k.haendler ? `<br>${esc(k.haendler)}${k.preis ? ", ca. " + k.preis.toLocaleString("de-DE", { minimumFractionDigits: 2 }) + "&nbsp;€" : ""}` : ""}</span></span>${p ? zaehlerHtml(p) : `<button class="k" data-a="mehr" data-id="${esc(k.id)}" aria-label="${esc(k.name)} hinzufügen">+</button>`}</div>`; }).join("") + `</div>` +
+      `<div class="karten" style="grid-template-columns:minmax(0,1fr)">` + z.map(k => { const p = artikel(k.id); return `<div class="artikel">${bildHtml(k)}<button class="info" data-a="infos" data-id="${esc(k.id)}"><span class="name">${esc(k.name)}</span><span class="meta">${metaText(k)}${k.haendler ? `<br>${esc(k.haendler)}${k.preis ? ", ca. " + k.preis.toLocaleString("de-DE", { minimumFractionDigits: 2 }) + "&nbsp;€" : ""}` : ""}</span></button>${p ? zaehlerHtml(p) : `<button class="k" data-a="mehr" data-id="${esc(k.id)}" aria-label="${esc(k.name)} hinzufügen">+</button>`}</div>`; }).join("") + `</div>` +
       (l.length > z.length ? `<button class="k breit" style="margin-top:10px" id="weitere">Weitere anzeigen</button>` : "") +
       (q || l.length < 4 ? `<div class="tipp" style="margin-top:14px"><span>${q ? `„${esc(q)}“ ist nicht dabei?` : "Nicht dabei?"}</span><button class="k" data-a="eigener" data-name="${esc(q)}">Selbst eintragen</button></div>` : "");
     const w = $("#weitere"); if (w) w.onclick = () => { suche.max += 80; liste(); };
@@ -200,18 +207,63 @@ function zeigeKatalog() {
   $("#q").oninput = e => { suche.q = e.target.value; suche.max = 60; liste(); $("#treffer").scrollTop = 0; };
   $("#typfilter").onchange = e => { suche.typ = e.target.value; suche.max = 60; liste(); };
   $("#quellen").onclick = e => { const b = e.target.closest("[data-quelle]"); if (!b) return; suche.quelle = suche.quelle === b.dataset.quelle ? "" : b.dataset.quelle; $$("#quellen .chip").forEach(c => c.classList.toggle("an", c.dataset.quelle === suche.quelle)); suche.max = 60; liste(); $("#treffer").scrollTop = 0; };
-  liste();
-  if (matchMedia("(pointer:fine)").matches) $("#q").focus();
+  liste(); if (wieder === true) $("#treffer").scrollTop = suche.y || 0;
+  else if (matchMedia("(pointer:fine)").matches) $("#q").focus();
+}
+
+// ---------- Artikelseite ----------
+function videoId(t) {
+  const m = /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|(?:shorts|embed|live|v)\/))([\w-]{11})(?![\w-])/i.exec(t.trim());
+  return m ? m[1] : "";
+}
+const videoVon = p => p.link || VIDEOS.get(p.id) || "";
+function zeigeInfos(id, zurueck) {
+  const hat = artikel(id), p = hat || KAT.get(id); if (!p) return;
+  const w = ZP.werte(p), g = w.geschaetzt, pool = ZP.istPool(p), sort = p.typ === "sortiment", pl = plan(), v = videoVon(p);
+  const wert = (z, einheit, wort, ca) => (z ? `<div><b>${ca ? "≈&nbsp;" : ""}${nf(z, 1)}${einheit}</b><span>${wort}</span></div>` : "");
+  const zeile = (t, h) => (h ? `<div><dt>${t}</dt><dd>${h}</dd></div>` : "");
+  const drin = hat && pl ? zeiten(pl).zeilen.filter(r => r.e.artikel === id) : [];
+  const suchtext = encodeURIComponent([p.marke, p.name, "Feuerwerk"].filter(Boolean).join(" ")), yt = "https://www.youtube.com/results?search_query=" + suchtext;
+  const farben = [...(p.farben || "")].filter(k => FARBEN[k]).map(k => `<span><i style="--c:${FARBEN[k][1]}"></i>${FARBEN[k][0]}</span>`).join("");
+  const schaetzt = !sort && ((g.dauer && !pool) || (g.schuss && !pool && p.typ !== "fontaene") || (g.kaliber && p.typ !== "boeller" && p.typ !== "fontaene") || (g.hoehe && p.typ !== "boeller") || g.nem);
+  blatt(`${kopf(esc(p.name), !!zurueck)}<div class="blattinhalt">
+    <div class="held" style="${farbe(p)}">${bildHtml(p, true)}</div>
+    <p class="leise" style="margin-top:12px">${[ZP.TYPEN[p.typ].name, p.marke && "von " + esc(p.marke)].filter(Boolean).join(" ")} ${wuchtHtml(p)}</p>
+    <div class="werte">${sort ? "" : (["batterie", "verbund", "roemisch"].includes(p.typ) ? wert(w.schuss, "", "Schuss", g.schuss) : "") + (pool ? "" : wert(w.dauer, "&nbsp;s", "Brenndauer", g.dauer)) + (["boeller", "fontaene", "sonstiges"].includes(p.typ) ? "" : wert(w.kaliber, "&nbsp;mm", "Kaliber", g.kaliber)) + (p.typ === "boeller" ? "" : wert(w.hoehe, "&nbsp;m", "Höhe", g.hoehe))}${p.teile > 1 ? wert(p.teile, "", sort ? "Teile" : "Stück pro Packung") : ""}${p.raketen ? wert(p.raketen, "", "Raketen dabei") : ""}</div>
+    <a class="video" href="${v ? "https://www.youtube.com/watch?v=" + esc(v) : yt}" target="_blank" rel="noopener noreferrer"><span class="vorschau">${v ? `<img src="https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer">` : ""}${icon("play")}</span><span style="min-width:0"><b>${v ? "Video ansehen" : "Video suchen"}</b><span class="leise klein">${v ? "Öffnet YouTube" : "Hier ist noch keins hinterlegt. Öffnet die Suche auf YouTube."}</span></span></a>
+    ${v ? `<p class="klein" style="margin:0 2px"><a style="display:inline-block;padding:11px 0" href="${yt}" target="_blank" rel="noopener noreferrer">Mehr Videos zu ${esc(p.name)} suchen</a></p>` : ""}
+    <dl class="angaben">${zeile("Farben", farben && `<span class="punkte">${farben}</span>`)}${zeile("Explosivstoff (NEM)", sort && g.nem ? "" : `${g.nem ? "≈&nbsp;" : ""}${nf(w.nem * w.teile)}&nbsp;g pro Packung`)}${zeile("Preis", p.preis && `ca. ${p.preis.toLocaleString("de-DE", { minimumFractionDigits: 2 })}&nbsp;€`)}${zeile("Gibt es bei", esc(p.haendler))}
+      ${zeile("Im Zündplan", drin.map(r => `Nr.&nbsp;${r.nr} bei ${mmss(r.start)}`).join("<br>") || (hat && pl ? "noch nicht" : ""))}${zeile("Notiz", esc(p.notiz))}</dl>
+    ${schaetzt ? `<p class="leise klein" style="margin-top:10px">Werte mit ≈ sind geschätzt. Die genauen stehen auf dem Etikett.</p>` : ""}
+    </div><div class="blattfuss">${hat ? `<div class="infofuss"><button class="k" id="i-bearb">Bearbeiten</button><span class="leise klein wort">Im Bestand</span>${zaehlerHtml(hat)}</div>` : `<button class="k haupt breit" data-a="mehr" data-id="${esc(id)}">In den Bestand</button>`}</div>`);
+  blattNeu = () => { const y = $("#blatt .blattinhalt").scrollTop; if (!artikel(id) && !KAT.has(id)) return zurueck ? zurueck() : zu(); zeigeInfos(id, zurueck); $("#blatt .blattinhalt").scrollTop = y; };
+  if (zurueck) $("#zurueck").onclick = zurueck;
+  const b = $("#i-bearb"); if (b) b.onclick = () => zeigeArtikel(id, "", () => zeigeInfos(id, zurueck));
+}
+
+// Neue Artikel aus neu.js anbieten
+const neueArtikel = () => (NEU.stand && S.neuGesehen !== NEU.stand ? [...new Set(NEU.artikel)].filter(id => KAT.has(id) && !artikel(id)) : []);
+function zeigeNeue() {
+  const l = neueArtikel().map(id => KAT.get(id)), zahl = new Map(l.map(p => [p.id, 1])); if (!l.length) return;
+  blatt(`${kopf("Neu für deinen Bestand")}<div class="blattinhalt"><p class="leise" style="margin-bottom:12px">Stell ein, wie viele Packungen du hast. Was du nicht hast, stellst du auf 0.</p><div class="karten">${l.map(p => `<div class="artikel">${bildHtml(p)}<span class="info"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)}</span></span>${stufe(p.id, 1, "")}</div>`).join("")}</div></div>
+    <div class="blattfuss"><button class="k haupt breit" id="n-rein">In den Bestand</button></div>`);
+  stufen(Object.fromEntries(l.map(p => [p.id, [0, 999, 1]])), (id, n) => zahl.set(id, n), id => zahl.get(id));
+  $("#n-rein").onclick = () => { zu(); aendern(() => { l.forEach(p => { if (zahl.get(p.id)) S.bestand.push(Object.assign({}, p, { menge: zahl.get(p.id) })); }); S.neuGesehen = NEU.stand; }, l.some(p => zahl.get(p.id)) ? "Übernommen" : "Nichts übernommen"); bilderMerken(); };
+}
+// Angaben, die in der Liste später dazugekommen sind, auch bei schon eingetragenen Artikeln nachtragen
+function auffrischen() {
+  for (const p of S.bestand) { const k = KAT.get(p.id); if (!k) continue; p.bild = k.bild; if (!p.geaendert) for (const n of ["schuss", "dauer", "kaliber", "hoehe", "nem", "preis", "haendler", "farben"]) if (p[n] === null || p[n] === undefined || p[n] === "") p[n] = k[n]; }
+  if (NEU.stand && !neueArtikel().length) S.neuGesehen = NEU.stand;
 }
 
 // ---------- Artikel bearbeiten ----------
 const GRENZEN = { schuss: [1, 9999], dauer: [1, 900], kaliber: [1, 200], hoehe: [0.5, 400], nem: [0.01, 50000] };
 const FARBEN = { r: ["Rot", "#ff5248"], g: ["Grün", "#46e280"], b: ["Blau", "#5696ff"], o: ["Gold", "#ffc44a"], w: ["Weiß", "#f0f3ff"], v: ["Lila", "#d66eff"], k: ["Knistern", "conic-gradient(#fff,#888,#fff,#888,#fff)"] };
-function zeigeArtikel(id, vorname) {
+function zeigeArtikel(id, vorname, danach) {
   const neu = !id, p = neu ? { id: "eigen-" + Date.now().toString(36), name: vorname || "", marke: "", typ: "batterie", menge: 1, teile: 1, farben: "", eigen: true } : JSON.parse(JSON.stringify(artikel(id)));
   if (!p.name && !neu) return;
   const feld = (n, t, o = {}) => `<label class="feld" data-f="${n}"><span>${t}</span><input type="text" name="${n}" ${o.art ? "" : `inputmode="decimal" autocomplete="off" maxlength="8"`} value="${esc(String(p[n] ?? "").replace(".", o.art ? "." : ","))}" placeholder="" ${o.mehr || ""}></label>`;
-  blatt(`${kopf(neu ? "Selbst eintragen" : "Artikel bearbeiten")}<form class="blattinhalt" id="af" novalidate>
+  blatt(`${kopf(neu ? "Selbst eintragen" : "Artikel bearbeiten", !!danach)}<form class="blattinhalt" id="af" novalidate>
     <div class="kopfbild"><span id="vorschau"></span><div style="display:grid;gap:7px;min-width:0"><label class="k" style="position:relative;overflow:hidden">Eigenes Foto<input type="file" accept="image/*" id="foto" style="position:absolute;inset:0;opacity:0;font-size:0" aria-label="Eigenes Foto auswählen"></label><button type="button" class="k weg" id="fotoweg">Foto entfernen</button></div></div>
     ${feld("name", "Name", { art: "text", mehr: 'maxlength="80" autocomplete="off"' })}
     <label class="feld"><span>Art</span><select name="typ">${Object.entries(ZP.TYPEN).map(([k, t]) => `<option value="${k}" ${p.typ === k ? "selected" : ""}>${t.name}</option>`).join("")}</select></label>
@@ -221,6 +273,7 @@ function zeigeArtikel(id, vorname) {
     <a class="k breit" id="netz" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Daten im Netz suchen</a>
     <div class="feld"><span>Farben</span><div class="farbwahl" id="farben">${Object.entries(FARBEN).map(([k, f]) => `<button type="button" data-farbe="${k}" class="${(p.farben || "").includes(k) ? "an" : ""}" aria-pressed="${(p.farben || "").includes(k)}"><i style="--c:${f[1]}"></i>${f[0]}</button>`).join("")}</div></div>
     <div class="feld"><span>Wucht (bestimmt den Platz im Vorschlag)</span><div class="wahl" id="wucht">${["Auto", 1, 2, 3, 4, 5].map((x, i) => `<button type="button" data-w="${i}" class="${(p.wucht || 0) === i ? "an" : ""}">${x}</button>`).join("")}</div></div>
+    <label class="feld" data-f="link"><span>YouTube-Video (Link)</span><input type="text" name="link" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="200" value="${p.link ? "https://youtu.be/" + esc(p.link) : ""}" placeholder="${VIDEOS.has(id) ? "Leer lassen für das Video aus der Liste" : "https://youtu.be/…"}"></label>
     ${feld("marke", "Hersteller", { art: "text", mehr: 'maxlength="40" autocomplete="off"' })}
     <label class="feld"><span>Notiz</span><textarea name="notiz" maxlength="400" placeholder="z. B. Brett drunter, zweite Lunte an der Seite">${esc(p.notiz || "")}</textarea></label>
     ${neu ? "" : `<button type="button" class="k weg breit" style="margin-top:16px" id="loeschen">Aus dem Bestand löschen</button>`}
@@ -228,7 +281,7 @@ function zeigeArtikel(id, vorname) {
   const f = $("#af");
   const lesen = () => {
     const zahl = n => { const v = parseFloat(String(f[n].value).replace(",", ".")); return isFinite(v) && v > 0 ? v : null; };
-    p.name = f.name.value.trim(); p.marke = f.marke.value.trim(); p.typ = f.typ.value; p.notiz = f.notiz.value.trim();
+    p.name = f.name.value.trim(); p.marke = f.marke.value.trim(); p.typ = f.typ.value; p.link = videoId(f.link.value); if (!p.link) delete p.link; p.notiz = f.notiz.value.trim();
     p.menge = ZP.clamp(Math.round(zahl("menge") || 1), 1, 999); p.teile = ZP.clamp(Math.round(zahl("teile") || 1), 1, 5000);
     p.raketen = p.typ === "sortiment" ? Math.min(500, Math.round(zahl("raketen") || 0)) : 0;
     for (const [n, [a, z]] of Object.entries(GRENZEN)) { const v = zahl(n); p[n] = v === null ? null : ZP.clamp(n === "schuss" || n === "dauer" ? Math.round(v) : v, a, z); }
@@ -248,13 +301,15 @@ function zeigeArtikel(id, vorname) {
   $("#foto").onchange = async e => { const d = e.target.files[0]; e.target.value = ""; if (!d) return; try { p.foto = await verkleinern(d); ungespeichert = true; frisch(); } catch (_) { hinweis("Das Bild lässt sich nicht öffnen."); } };
   $("#fotoweg").onclick = () => { delete p.foto; ungespeichert = true; frisch(); };
   const fertig = () => {
-    lesen(); if (!p.name) { hinweis("Bitte noch einen Namen eintragen."); f.name.focus(); return; }
-    if (neu) S.bestand.push(p); else { const i = S.bestand.findIndex(x => x.id === id); S.bestand[i] = p; }
+    lesen(); if (f.link.value.trim() && !p.link) { hinweis("Das ist kein Link zu einem YouTube-Video."); f.link.focus(); return; }
+    if (!p.name) { hinweis("Bitte noch einen Namen eintragen."); f.name.focus(); return; }
+    if (neu) S.bestand.push(p); else { p.geaendert = true; const i = S.bestand.findIndex(x => x.id === id); S.bestand[i] = p; }
     let ohneFoto = false; if (!sichern() && p.foto) { delete p.foto; ohneFoto = sichern(); }
-    zu(); bilderMerken(); zeichnen();
+    zu(); bilderMerken(); zeichnen(); if (danach) danach();
     if (ohneFoto) hinweis("Gespeichert, aber ohne das Foto. Der Speicher ist voll."); else if (neu && $("#speicher").hidden) hinweis(`${p.name} ist im Bestand`);
   };
   $("#fertig").onclick = fertig;
+  if (danach) $("#zurueck").onclick = () => (ungespeichert ? frage("Änderungen verwerfen?", "Sie sind noch nicht gespeichert.", "Verwerfen", danach, true) : danach());
   const l = $("#loeschen"); if (l) l.onclick = () => { zu(); aendern(() => entfernen(id), `${p.name} entfernt`); };
   frisch(); if (neu && !vorname && matchMedia("(pointer:fine)").matches) f.name.focus();
 }
@@ -373,7 +428,8 @@ function zeigePlanMenue() {
   $("#pm-weg").onclick = () => { zu("#frage"); aendern(() => { S.plaene = S.plaene.filter(x => x !== pl); S.aktiv = S.plaene.length ? S.plaene[S.plaene.length - 1].id : null; if (S.live && S.live.plan === pl.id) S.live = null; }, `${pl.name} gelöscht`); };
 }
 function zeigeEintrag(id) {
-  const pl = plan(), i = pl.eintraege.findIndex(e => e.id === id), e = pl.eintraege[i], p = e && artikel(e.artikel); if (!p) return;
+  const pl = plan(), i = pl.eintraege.findIndex(e => e.id === id), e = pl.eintraege[i], p = e && artikel(e.artikel); if (!p) return zu(); // Artikel inzwischen gelöscht
+ 
   const pool = ZP.istPool(p), typ = ZP.TYPEN[ZP.planTyp(p)], w = ZP.werte(p), wort = stk(p);
   const r = zeiten(pl).zeilen.find(x => x.e.id === id);
   blatt(`${kopf(esc(p.name))}<div class="blattinhalt">
@@ -384,7 +440,7 @@ function zeigeEintrag(id) {
       : `<div class="zeile"><div><b>Brenndauer</b><br><span class="leise klein">${w.geschaetzt.dauer ? "Geschätzt, steht meist auf dem Etikett" : `Laut Angabe ${w.dauer}&nbsp;s`}</span></div>${stufe("dauer", e.dauer || w.dauer, "s")}</div>`}
     ${p.notiz ? `<div class="tipp">${esc(p.notiz)}</div>` : ""}
     <div class="reihe" style="margin-top:16px"><button class="k" id="e-hoch" ${i === 0 ? "disabled" : ""}>Nach oben</button><button class="k" id="e-runter" ${i === pl.eintraege.length - 1 ? "disabled" : ""}>Nach unten</button></div>
-    <div class="reihe" style="margin-top:9px"><button class="k" id="e-artikel">Artikel bearbeiten</button><button class="k weg" id="e-weg">Aus dem Plan nehmen</button></div>
+    <div class="reihe" style="margin-top:9px"><button class="k" id="e-artikel">Infos und Video</button><button class="k weg" id="e-weg">Aus dem Plan nehmen</button></div>
     </div><div class="blattfuss"><button class="k haupt breit" data-a="zu">Fertig</button></div>`);
   blattNeu = () => zeigeEintrag(id);
   const fertig = () => { sichern(); zeichnen(); zeigeEintrag(id); };
@@ -399,7 +455,7 @@ function zeigeEintrag(id) {
   }, n => (n === "takt" ? e.takt || typ.takt : n === "dauer" ? e.dauer || w.dauer : e[n] || 0));
   $("#e-hoch").onclick = () => { verschieben(id, i - 1); zeigeEintrag(id); };
   $("#e-runter").onclick = () => { verschieben(id, i + 1); zeigeEintrag(id); };
-  $("#e-artikel").onclick = () => zeigeArtikel(p.id);
+  $("#e-artikel").onclick = () => zeigeInfos(p.id, () => zeigeEintrag(id));
   $("#e-weg").onclick = () => { zu(); aendern(() => { pl.eintraege = pl.eintraege.filter(x => x.id !== id); ordnen(pl); }, `${p.name} aus dem Plan genommen`); };
 }
 const ordnen = pl => { if (pl.eintraege[0]) { delete pl.eintraege[0].mit; delete pl.eintraege[0].versatz; } };
@@ -605,7 +661,7 @@ function pruefen(d) {
   for (const r of d.b.slice(0, 3000)) {
     if (!r || typeof r !== "object") continue; const q = Object.assign({}, KAT.get(r.id), r), id = kenn(q.id); if (!id || da.has(id) || !q.name) continue; da.add(id);
     const p = { id, name: txt(q.name, 80), marke: txt(q.marke, 40), typ: Object.hasOwn(ZP.TYPEN, q.typ) ? q.typ : "sonstiges", menge: Math.round(zahl(q.menge, 1, 999) || 1), teile: Math.round(zahl(q.teile, 1, 5000) || 1), ...Object.fromEntries(Object.entries(GRENZEN).map(([n, g]) => [n, zahl(q[n], ...g)])), preis: zahl(q.preis, 0.01, 9999), haendler: txt(q.haendler, 80), farben: txt(q.farben, 12).replace(/[^rgbowvk]/g, ""), bild: /^https:\/\//.test(q.bild || "") ? txt(q.bild, 400) : "", raketen: Math.round(zahl(q.raketen, 1, 500) || 0), notiz: txt(q.notiz, 400) };
-    if (zahl(q.wucht, 1, 5)) p.wucht = Math.round(zahl(q.wucht, 1, 5)); if (q.eigen) p.eigen = true; if (/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(q.foto || "")) p.foto = q.foto;
+    if (zahl(q.wucht, 1, 5)) p.wucht = Math.round(zahl(q.wucht, 1, 5)); if (q.eigen) p.eigen = true; if (q.geaendert) p.geaendert = true; if (/^[\w-]{11}$/.test(q.link || "")) p.link = q.link; if (/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(q.foto || "")) p.foto = q.foto;
     bestand.push(p);
   }
   const plaene = (Array.isArray(d.p) ? d.p : []).slice(0, 40).filter(x => x && Array.isArray(x.eintraege)).map(x => ({ id: kenn(x.id) || ZP.neueId(), name: txt(x.name, 40) || "Plan", start: /^\d\d:\d\d$/.test(x.start) ? x.start : "00:00", pause: ZP.clamp(Number(x.pause) || 0, 0, 60), lunte: ZP.clamp(Number(x.lunte) || 0, 0, 20), personen: ZP.clamp(Math.round(Number(x.personen)) || 1, 1, 3), stil: Object.hasOwn(ZP.STILE, x.stil) ? x.stil : undefined,
@@ -642,7 +698,7 @@ function zeigeDaten() {
 
 // ---------- Klicks ----------
 const TUN = {
-  zu: b => schliessen(b.closest("dialog")), katalog: zeigeKatalog, eigener: b => zeigeArtikel(null, b.dataset.name), bearbeiten: b => zeigeArtikel(b.dataset.id),
+  zu: b => schliessen(b.closest("dialog")), katalog: () => zeigeKatalog(), eigener: b => zeigeArtikel(null, b.dataset.name), infos: b => { const t = b.closest("#treffer"); if (t) suche.y = t.scrollTop; zeigeInfos(b.dataset.id, t && (() => zeigeKatalog(true))); }, neue: zeigeNeue, "neue-weg": () => aendern(() => { S.neuGesehen = NEU.stand; }, "Ausgeblendet"),
   mehr: b => { menge(b.dataset.id, 1); if (blattNeu) blattNeu(); }, weniger: b => { menge(b.dataset.id, -1); if (blattNeu) blattNeu(); },
   beispiel: () => { const machen = () => { zu(); S.tab = "bestand"; aendern(() => { S.bestand = BEISPIEL.map(([id, n]) => Object.assign({}, KAT.get(id), { menge: n })); S.plaene = []; S.aktiv = null; S.live = null; }, "Beispiel geladen"); bilderMerken(); }; if (S.bestand.length) frage("Beispiel laden?", "Das Beispiel ersetzt deinen Bestand und deine Pläne.", "Beispiel laden", machen); else machen(); },
   "neuer-plan": zeigeVorschlag, "leerer-plan": () => { zu(); S.tab = "plan"; aendern(() => anlegen({}, "Mein Plan"), "Leerer Plan angelegt"); scrollTo(0, 0); },
@@ -663,7 +719,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-tab]"); if (t) return tab(t.dataset.tab);
   const b = e.target.closest("[data-a]"); if (b && !b.disabled && TUN[b.dataset.a]) { if (b.closest("label") && b.type === "button") e.preventDefault(); const { a, id } = b.dataset; TUN[a](b);
     // Nach dem Neuzeichnen denselben Knopf wieder fokussieren, damit die Tastatur nicht von vorn anfängt
-    if (id && !b.isConnected && document.activeElement === document.body) { const n = $$(`[data-a="${a}"]`).find(x => x.dataset.id === id); if (n) n.focus({ preventScroll: true }); } }
+    if (id && !b.isConnected && (document.activeElement === document.body || document.activeElement.tagName === "DIALOG")) { const n = $$(`[data-a="${a}"]`, $$("dialog[open]").pop() || document).find(x => x.dataset.id === id); if (n) n.focus({ preventScroll: true }); } }
 });
 document.addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.haken; if (!k) return; if (e.target.checked) S.haken[k] = true; else delete S.haken[k]; sichern(); const y = scrollY; zeichnen(); scrollTo(0, y); const n = $(`[data-haken="${k}"]`); if (n) n.focus({ preventScroll: true }); });
 
@@ -672,10 +728,10 @@ async function ausLink() { if (!location.hash.startsWith("#d=")) return; const h
 addEventListener("hashchange", ausLink);
 addEventListener("storage", e => { if (e.key === SCHLUESSEL && $("#live").hidden && !$("dialog[open]")) { S = laden(); zeichnen(); } });
 if (S.live && (!livePlan() || liveT() > liveZeilen().dauer)) S.live = null;
-sichern(); zeichnen(); ausLink();
+auffrischen(); sichern(); zeichnen(); ausLink();
 // Nach dem Neuladen mitten in der Show gleich wieder dort weitermachen
 if (S.live && liveZeilen().zeilen.some(r => r.zuenden - liveT() < 600)) liveOeffnen();
 // Töne darf der Browser erst nach einer Berührung abspielen
 document.addEventListener("pointerdown", () => { if (ton && ton.state !== "running" && !$("#live").hidden) ton.resume(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active && r.active.postMessage("pruefen")).catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "neu" && $("#live").hidden && !$("dialog[open]")) hinweis("Es gibt Neues in der App", "Aktualisieren", () => location.reload()); }), navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active && r.active.postMessage("pruefen")).catch(() => {});

@@ -7,6 +7,8 @@ keine elektrische Zündung.
 | Datei | Inhalt |
 |-------|--------|
 | `katalog.js` | Artikel mit Schusszahl, Brenndauer, Kaliber, Preis und Bildadresse. Quellen stehen im Kopf der Datei. |
+| `videos.js` | YouTube-Kennungen zu den Artikeln. |
+| `neu.js` | Artikel, die die App beim nächsten Öffnen zum Übernehmen anbietet. |
 | `plan.js` | Rechnet Dauer, Wucht und Zeiten aus und baut den Vorschlag. Kommt ohne Browser aus. |
 | `himmel.js` | Zeichnet das Himmelsbild und die Vorschau. |
 | `app.js` | Oberfläche, Speichern, Übertragen. |
