@@ -72,7 +72,10 @@ main { padding: 18px 14px 24px; max-width: 1180px; margin: 0 auto; }
 .gruppe > h2 small { font: 500 14px "Instrument Sans", sans-serif; color: var(--leise); }
 .karten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .artikel { display: flex; align-items: center; gap: 12px; background: var(--flaeche); border-radius: 14px; padding: 9px; min-width: 0; }
-.artikel > .info { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 2px 0; display: block; }
+.artikel .info { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 2px 0; display: block; }
+.artikel .mitte { flex: 1; min-width: 0; } .mitte .info { width: 100%; }
+.zumvideo { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 0; color: var(--natrium); font-size: 14px; font-weight: 600; text-decoration: none; }
+.zumvideo:hover { text-decoration: underline; } .zumvideo svg { width: 15px; height: 15px; }
 .artikel .name { font-weight: 650; display: block; line-height: 1.25; }
 .artikel .meta { display: block; font-size: 13.5px; color: var(--leise); line-height: 1.35; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .bild { width: 58px; height: 58px; border-radius: 10px; flex: none; display: grid; place-items: center; overflow: hidden; position: relative; background: color-mix(in srgb, var(--f) 20%, var(--nacht)); color: var(--f); border: 0; padding: 0; }
