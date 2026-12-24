@@ -2,7 +2,12 @@
 // und wird im Hintergrund erneuert. Andere Apps unter derselben Adresse haben eigene Speicher, die hier nicht angefasst werden.
 const CACHE = "zuendplan-v3", BILDER = "zuendplan-bilder";
 const DATEIEN = ["./", "index.html", "styles.css", "katalog.js", "videos.js", "neu.js", "plan.js", "himmel.js", "app.js", "manifest.webmanifest", "fonts/big-shoulders.woff2", "fonts/instrument-sans.woff2", "icons/icon-192.png", "icons/apple-touch-icon.png"];
-const fuellen = () => caches.open(CACHE).then(c => Promise.all(DATEIEN.map(f => fetch(f, { cache: "no-cache" }).then(r => r.ok && c.put(new URL(f, self.registration.scope).href, r)))));
+// Alles oder nichts: Fehlt eine Datei, bleibt die alte vollständige Version aktiv
+async function fuellen() {
+  const da = await Promise.all(DATEIEN.map(f => fetch(f, { cache: "no-cache" })));
+  if (da.some(r => !r.ok)) throw new Error("unvollständig");
+  const c = await caches.open(CACHE); await Promise.all(da.map((r, i) => c.put(new URL(DATEIEN[i], self.registration.scope).href, r)));
+}
 // Hat sich eine Datei geändert, bekommt die offene Seite Bescheid und lädt sich in einem ruhigen Moment neu
 async function ablegen(schluessel, antwort) {
   const c = await caches.open(CACHE), alt = await c.match(schluessel), kopie = antwort.clone(); await c.put(schluessel, antwort);
@@ -17,7 +22,7 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
   await Promise.all(alte.map(k => caches.delete(k))); await self.clients.claim();
   if (!alte.length) return;
   const vonHand = alte.some(k => k === "zuendplan-v1" || k === "zuendplan-v2");
-  for (const s of await self.clients.matchAll({ type: "window" })) if (s.url.startsWith(self.registration.scope)) { if (vonHand) s.navigate(s.url).catch(() => {}); else s.postMessage("neu"); }
+  for (const s of await self.clients.matchAll({ type: "window" })) if (s.url.startsWith(self.registration.scope)) { if (vonHand) s.navigate(s.url.split("#")[0]).catch(() => {}); else s.postMessage("neu"); }
 })()));
 self.addEventListener("message", e => { if (e.data === "pruefen") e.waitUntil(caches.open(CACHE).then(c => c.keys()).then(k => k.length < DATEIEN.length && fuellen()).catch(() => {})); });
 self.addEventListener("fetch", e => {

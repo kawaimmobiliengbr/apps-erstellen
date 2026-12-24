@@ -125,7 +125,7 @@ function menge(id, n) {
   const p = artikel(id);
   if (!p) { if (n > 0 && KAT.has(id)) { S.bestand.push(Object.assign({}, KAT.get(id), { menge: n })); sichern(); bilderMerken(); zeichnen(); } return; }
   if (p.menge + n <= 0) { const name = p.name; aendern(() => entfernen(id), `${name} entfernt`); }
-  else { p.menge = Math.min(999, p.menge + n); sichern(); zeichnen(); }
+  else { p.menge = Math.min(999, p.menge + n); $("#hinweis").hidden = true; sichern(); zeichnen(); }
 }
 function entfernen(id) { S.bestand = S.bestand.filter(p => p.id !== id); S.plaene.forEach(pl => { pl.eintraege = pl.eintraege.filter(e => e.artikel !== id); ordnen(pl); }); }
 
@@ -217,7 +217,8 @@ function videoId(t) {
   return m ? m[1] : "";
 }
 const videoVon = p => p.link || VIDEOS.get(p.id) || "";
-const videoSuche = p => "https://www.youtube.com/results?search_query=" + encodeURIComponent([p.marke, p.name, "Feuerwerk"].filter(Boolean).join(" "));
+const ganz = t => t.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, ""); // beim Kürzen halbierte Emojis
+const videoSuche = p => "https://www.youtube.com/results?search_query=" + encodeURIComponent(ganz([p.marke, p.name, "Feuerwerk"].filter(Boolean).join(" ")));
 const videoUrl = p => (videoVon(p) ? "https://www.youtube.com/watch?v=" + videoVon(p) : videoSuche(p));
 function zeigeInfos(id, zurueck) {
   const hat = artikel(id), p = hat || KAT.get(id); if (!p) return;
@@ -622,6 +623,7 @@ const CHECK = [
 ];
 function zeigeCheck(m) {
   const nem = S.bestand.reduce((n, p) => { const w = ZP.werte(p); return n + w.nem * w.teile * p.menge; }, 0), gesch = S.bestand.some(p => !p.nem);
+  const getippt = $("#eigen-text") ? $("#eigen-text").value : "";
   const alle = CHECK.flatMap((g, i) => g[1].map((_, j) => i + "-" + j)).concat(S.eigene.map(e => e.id)), n = alle.filter(k => S.haken[k]).length;
   const zeile = (k, t, eigen) => `<label class="haken"><input type="checkbox" data-haken="${k}" ${S.haken[k] ? "checked" : ""}><span>${esc(t)}</span>${eigen ? `<button type="button" data-a="eigen-weg" data-id="${k}" aria-label="${esc(t)} löschen">×</button>` : ""}</label>`;
   m.innerHTML = `<div class="titelzeile"><div><h1>Checkliste</h1><p class="leise">${n} von ${alle.length} erledigt</p></div>${n ? `<button class="k" data-a="haken-leer">Haken entfernen</button>` : ""}</div>
@@ -629,7 +631,8 @@ function zeigeCheck(m) {
     <div class="check-gitter">${CHECK.map((g, i) => `<section class="gruppe"><h2>${g[0]}</h2><div class="karten" style="grid-template-columns:minmax(0,1fr)">${g[1].map((t, j) => zeile(i + "-" + j, t)).join("")}</div></section>`).join("")}
     <section class="gruppe"><h2>Eigene Punkte</h2><div class="karten" style="grid-template-columns:minmax(0,1fr)">${S.eigene.map(e => zeile(e.id, e.text, true)).join("")}</div>
     <form id="eigen" style="display:flex;gap:8px;margin-top:8px"><input type="text" id="eigen-text" maxlength="120" placeholder="z. B. Sekt kalt stellen" aria-label="Eigener Punkt"><button class="k">Hinzufügen</button></form></section></div>`;
-  $("#eigen").onsubmit = e => { e.preventDefault(); const t = $("#eigen-text").value.trim(); if (!t) return; S.eigene.push({ id: "c" + Date.now().toString(36), text: t }); sichern(); const y = scrollY; zeichnen(); scrollTo(0, y); $("#eigen-text").focus(); };
+  $("#eigen-text").value = getippt;
+  $("#eigen").onsubmit = e => { e.preventDefault(); const t = $("#eigen-text").value.trim(); if (!t) return; $("#eigen-text").value = ""; S.eigene.push({ id: "c" + Date.now().toString(36), text: t }); sichern(); const y = scrollY; zeichnen(); scrollTo(0, y); $("#eigen-text").focus(); };
 }
 
 // ---------- Übertragen ----------
@@ -657,7 +660,7 @@ function kurz(mitFotos) {
 // Fremde Daten nie ungeprüft übernehmen
 function pruefen(d) {
   if (!d || d.z !== 1 || !Array.isArray(d.b)) throw new Error("kein Zündplan");
-  const txt = (x, n) => String(x ?? "").slice(0, n), zahl = (x, a, b) => { const v = Number(x); return x !== null && x !== "" && isFinite(v) && v > 0 ? ZP.clamp(v, a, b) : null; }, kenn = x => txt(x, 90).replace(/[^\w-]/g, "");
+  const txt = (x, n) => ganz(String(x ?? "").slice(0, n)), zahl = (x, a, b) => { const v = Number(x); return x !== null && x !== "" && isFinite(v) && v > 0 ? ZP.clamp(v, a, b) : null; }, kenn = x => txt(x, 90).replace(/[^\w-]/g, "");
   const bestand = [], da = new Set();
   for (const r of d.b.slice(0, 3000)) {
     if (!r || typeof r !== "object") continue; const q = Object.assign({}, KAT.get(r.id), r), id = kenn(q.id); if (!id || da.has(id) || !q.name) continue; da.add(id);
@@ -738,9 +741,12 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 // Neue Version: von selbst neu laden, sobald gerade nichts offen ist und niemand tippt. Während der Show nie.
 let zuletzt = 0, neuUhr;
 for (const n of ["pointerdown", "pointermove", "keydown", "input", "scroll"]) addEventListener(n, () => { zuletzt = Date.now(); }, { capture: true, passive: true });
+const beschaeftigt = () => !$("#live").hidden || (S.live && liveT() > -600) || $("dialog[open]") || !$("#hinweis").hidden || !$("#speicher").hidden || (himmel && himmel.laeuft)
+  || ($("#eigen-text") && $("#eigen-text").value) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox" || Date.now() - zuletzt < 3000;
 function erneuern() {
   clearTimeout(neuUhr);
-  neuUhr = setTimeout(() => { if (S.live || !$("#live").hidden || $("dialog[open]") || !$("#hinweis").hidden || Date.now() - zuletzt < 3000) erneuern(); else location.reload(); }, 1500);
+  // höchstens einmal pro Minute, falls der Server kurz abwechselnd alte und neue Dateien schickt
+  neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.addEventListener("message", e => { if (e.data === "neu") erneuern(); });
