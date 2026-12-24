@@ -48,11 +48,10 @@ const mehr = (n, eins, viele) => `${nf(n)} ${n === 1 ? eins : viele}`;
 const farbe = p => `--f:var(--${ZP.planTyp(p) === "rakete" && p.typ === "sortiment" ? "sortiment" : p.typ})`;
 const stk = p => ({ rakete: ["Rakete", "Raketen"], singleshot: ["Schuss", "Schuss"], boeller: ["Böller", "Böller"] }[ZP.planTyp(p)] || ["Stück", "Stück"]);
 
-function bildHtml(p, gross) {
-  const quelle = p.foto || p.bild;
-  const img = quelle ? `<img src="${esc(quelle)}" class="${p.foto ? "foto" : ""}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
-  return `<span class="bild ${gross ? "gross" : ""}" style="${farbe(p)}">${icon(p.typ)}${img}</span>`;
-}
+// Ohne Produktbild springt das Vorschaubild des Videos ein
+const bildVon = p => p.foto || p.bild || (videoVon(p) ? `https://i.ytimg.com/vi/${videoVon(p)}/mqdefault.jpg` : "");
+const imgHtml = p => (bildVon(p) ? `<img src="${esc(bildVon(p))}" class="${p.foto || !p.bild ? "foto" : ""}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "");
+const bildHtml = (p, gross) => `<span class="bild ${gross ? "gross" : ""}" style="${farbe(p)}">${icon(p.typ)}${imgHtml(p)}</span>`;
 // Bild nicht erreichbar: das gezeichnete Symbol darunter bleibt sichtbar
 document.addEventListener("error", e => { if (e.target.tagName === "IMG" && e.target.closest(".bild, .vorschau")) e.target.remove(); }, true);
 const wuchtHtml = p => { const w = ZP.wucht(p); return `<span class="wucht" role="img" aria-label="Wucht ${w} von 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= w ? "an" : ""}"></i>`).join("")}</span>`; };
@@ -113,8 +112,9 @@ function zeigeBestand(m) {
   for (const typ of Object.keys(ZP.TYPEN)) {
     const l = S.bestand.filter(p => p.typ === typ); if (!l.length) continue;
     h += `<section class="gruppe" style="--f:var(--${typ})"><h2>${icon(typ)}${ZP.TYPEN[typ].mehrzahl} <small>${l.reduce((n, p) => n + p.menge, 0)}</small></h2><div class="karten">` +
-      l.map(p => `<div class="artikel"><button class="bild" style="${farbe(p)}" data-a="infos" data-id="${esc(p.id)}" tabindex="-1" aria-hidden="true">${icon(p.typ)}${p.foto || p.bild ? `<img src="${esc(p.foto || p.bild)}" class="${p.foto ? "foto" : ""}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</button>
-        <button class="info" data-a="infos" data-id="${esc(p.id)}"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)} ${wuchtHtml(p)}${pl && ZP.planTyp(p) !== "sortiment" && p.typ !== "sonstiges" && !drin.get(p.id) ? `<br>nicht im Plan` : ""}</span></button>
+      l.map(p => `<div class="artikel"><button class="bild" style="${farbe(p)}" data-a="infos" data-id="${esc(p.id)}" tabindex="-1" aria-hidden="true">${icon(p.typ)}${imgHtml(p)}</button>
+        <div class="mitte"><button class="info" data-a="infos" data-id="${esc(p.id)}"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)} ${wuchtHtml(p)}${pl && ZP.planTyp(p) !== "sortiment" && p.typ !== "sonstiges" && !drin.get(p.id) ? `<br>nicht im Plan` : ""}</span></button>
+          <a class="zumvideo" href="${esc(videoUrl(p))}" target="_blank" rel="noopener noreferrer" aria-label="${videoVon(p) ? "Video ansehen" : "Video suchen"}: ${esc(p.name)}">${icon("play")}${videoVon(p) ? "Video ansehen" : "Video suchen"}</a></div>
         ${zaehlerHtml(p)}</div>`).join("") + `</div></section>`;
   }
   m.innerHTML = h;
@@ -125,7 +125,7 @@ function menge(id, n) {
   const p = artikel(id);
   if (!p) { if (n > 0 && KAT.has(id)) { S.bestand.push(Object.assign({}, KAT.get(id), { menge: n })); sichern(); bilderMerken(); zeichnen(); } return; }
   if (p.menge + n <= 0) { const name = p.name; aendern(() => entfernen(id), `${name} entfernt`); }
-  else { p.menge = Math.min(999, p.menge + n); sichern(); zeichnen(); }
+  else { p.menge = Math.min(999, p.menge + n); $("#hinweis").hidden = true; sichern(); zeichnen(); }
 }
 function entfernen(id) { S.bestand = S.bestand.filter(p => p.id !== id); S.plaene.forEach(pl => { pl.eintraege = pl.eintraege.filter(e => e.artikel !== id); ordnen(pl); }); }
 
@@ -217,21 +217,23 @@ function videoId(t) {
   return m ? m[1] : "";
 }
 const videoVon = p => p.link || VIDEOS.get(p.id) || "";
+const ganz = t => t.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, ""); // beim Kürzen halbierte Emojis
+const videoSuche = p => "https://www.youtube.com/results?search_query=" + encodeURIComponent(ganz([p.marke, p.name, "Feuerwerk"].filter(Boolean).join(" ")));
+const videoUrl = p => (videoVon(p) ? "https://www.youtube.com/watch?v=" + videoVon(p) : videoSuche(p));
 function zeigeInfos(id, zurueck) {
   const hat = artikel(id), p = hat || KAT.get(id); if (!p) return;
   const w = ZP.werte(p), g = w.geschaetzt, pool = ZP.istPool(p), sort = p.typ === "sortiment", pl = plan(), v = videoVon(p);
   const wert = (z, einheit, wort, ca) => (z ? `<div><b>${ca ? "≈&nbsp;" : ""}${nf(z, 1)}${einheit}</b><span>${wort}</span></div>` : "");
   const zeile = (t, h) => (h ? `<div><dt>${t}</dt><dd>${h}</dd></div>` : "");
   const drin = hat && pl ? zeiten(pl).zeilen.filter(r => r.e.artikel === id) : [];
-  const suchtext = encodeURIComponent([p.marke, p.name, "Feuerwerk"].filter(Boolean).join(" ")), yt = "https://www.youtube.com/results?search_query=" + suchtext;
   const farben = [...(p.farben || "")].filter(k => FARBEN[k]).map(k => `<span><i style="--c:${FARBEN[k][1]}"></i>${FARBEN[k][0]}</span>`).join("");
   const schaetzt = !sort && ((g.dauer && !pool) || (g.schuss && !pool && p.typ !== "fontaene") || (g.kaliber && p.typ !== "boeller" && p.typ !== "fontaene") || (g.hoehe && p.typ !== "boeller") || g.nem);
   blatt(`${kopf(esc(p.name), !!zurueck)}<div class="blattinhalt">
     <div class="held" style="${farbe(p)}">${bildHtml(p, true)}</div>
     <p class="leise" style="margin-top:12px">${[ZP.TYPEN[p.typ].name, p.marke && "von " + esc(p.marke)].filter(Boolean).join(" ")} ${wuchtHtml(p)}</p>
     <div class="werte">${sort ? "" : (["batterie", "verbund", "roemisch"].includes(p.typ) ? wert(w.schuss, "", "Schuss", g.schuss) : "") + (pool ? "" : wert(w.dauer, "&nbsp;s", "Brenndauer", g.dauer)) + (["boeller", "fontaene", "sonstiges"].includes(p.typ) ? "" : wert(w.kaliber, "&nbsp;mm", "Kaliber", g.kaliber)) + (p.typ === "boeller" ? "" : wert(w.hoehe, "&nbsp;m", "Höhe", g.hoehe))}${p.teile > 1 ? wert(p.teile, "", sort ? "Teile" : "Stück pro Packung") : ""}${p.raketen ? wert(p.raketen, "", "Raketen dabei") : ""}</div>
-    <a class="video" href="${v ? "https://www.youtube.com/watch?v=" + esc(v) : yt}" target="_blank" rel="noopener noreferrer"><span class="vorschau">${v ? `<img src="https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer">` : ""}${icon("play")}</span><span style="min-width:0"><b>${v ? "Video ansehen" : "Video suchen"}</b><span class="leise klein">${v ? "Öffnet YouTube" : "Hier ist noch keins hinterlegt. Öffnet die Suche auf YouTube."}</span></span></a>
-    ${v ? `<p class="klein" style="margin:0 2px"><a style="display:inline-block;padding:11px 0" href="${yt}" target="_blank" rel="noopener noreferrer">Mehr Videos zu ${esc(p.name)} suchen</a></p>` : ""}
+    <a class="video" href="${esc(videoUrl(p))}" target="_blank" rel="noopener noreferrer"><span class="vorschau">${v ? `<img src="https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer">` : ""}${icon("play")}</span><span style="min-width:0"><b>${v ? "Video ansehen" : "Video suchen"}</b><span class="leise klein">${v ? "Öffnet YouTube" : "Hier ist noch keins hinterlegt. Öffnet die Suche auf YouTube."}</span></span></a>
+    ${v ? `<p class="klein" style="margin:0 2px"><a style="display:inline-block;padding:11px 0" href="${esc(videoSuche(p))}" target="_blank" rel="noopener noreferrer">Mehr Videos zu ${esc(p.name)} suchen</a></p>` : ""}
     <dl class="angaben">${zeile("Farben", farben && `<span class="punkte">${farben}</span>`)}${zeile("Explosivstoff (NEM)", sort && g.nem ? "" : `${g.nem ? "≈&nbsp;" : ""}${nf(w.nem * w.teile)}&nbsp;g pro Packung`)}${zeile("Preis", p.preis && `ca. ${p.preis.toLocaleString("de-DE", { minimumFractionDigits: 2 })}&nbsp;€`)}${zeile("Gibt es bei", esc(p.haendler))}
       ${zeile("Im Zündplan", drin.map(r => `Nr.&nbsp;${r.nr} bei ${mmss(r.start)}`).join("<br>") || (hat && pl ? "noch nicht" : ""))}${zeile("Notiz", esc(p.notiz))}</dl>
     ${schaetzt ? `<p class="leise klein" style="margin-top:10px">Werte mit ≈ sind geschätzt. Die genauen stehen auf dem Etikett.</p>` : ""}
@@ -321,7 +323,7 @@ async function verkleinern(datei) {
 // Bilder aus dem Bestand für den Betrieb ohne Netz ablegen
 async function bilderMerken() {
   if (!("caches" in window) || !navigator.onLine) return;
-  try { const c = await caches.open("zuendplan-bilder"), da = new Set((await c.keys()).map(r => r.url)), soll = new Set(S.bestand.filter(p => p.bild && !p.foto).map(p => new URL(p.bild).href));
+  try { const c = await caches.open("zuendplan-bilder"), da = new Set((await c.keys()).map(r => r.url)), soll = new Set(S.bestand.filter(p => !p.foto && bildVon(p)).map(p => new URL(bildVon(p)).href));
     for (const u of soll) if (!da.has(u)) await fetch(u, { mode: "no-cors", referrerPolicy: "no-referrer" }).then(r => c.put(u, r)).catch(() => {});
     for (const u of da) if (!soll.has(u)) await c.delete(u);
   } catch (_) {}
@@ -621,6 +623,7 @@ const CHECK = [
 ];
 function zeigeCheck(m) {
   const nem = S.bestand.reduce((n, p) => { const w = ZP.werte(p); return n + w.nem * w.teile * p.menge; }, 0), gesch = S.bestand.some(p => !p.nem);
+  const getippt = $("#eigen-text") ? $("#eigen-text").value : "";
   const alle = CHECK.flatMap((g, i) => g[1].map((_, j) => i + "-" + j)).concat(S.eigene.map(e => e.id)), n = alle.filter(k => S.haken[k]).length;
   const zeile = (k, t, eigen) => `<label class="haken"><input type="checkbox" data-haken="${k}" ${S.haken[k] ? "checked" : ""}><span>${esc(t)}</span>${eigen ? `<button type="button" data-a="eigen-weg" data-id="${k}" aria-label="${esc(t)} löschen">×</button>` : ""}</label>`;
   m.innerHTML = `<div class="titelzeile"><div><h1>Checkliste</h1><p class="leise">${n} von ${alle.length} erledigt</p></div>${n ? `<button class="k" data-a="haken-leer">Haken entfernen</button>` : ""}</div>
@@ -628,7 +631,8 @@ function zeigeCheck(m) {
     <div class="check-gitter">${CHECK.map((g, i) => `<section class="gruppe"><h2>${g[0]}</h2><div class="karten" style="grid-template-columns:minmax(0,1fr)">${g[1].map((t, j) => zeile(i + "-" + j, t)).join("")}</div></section>`).join("")}
     <section class="gruppe"><h2>Eigene Punkte</h2><div class="karten" style="grid-template-columns:minmax(0,1fr)">${S.eigene.map(e => zeile(e.id, e.text, true)).join("")}</div>
     <form id="eigen" style="display:flex;gap:8px;margin-top:8px"><input type="text" id="eigen-text" maxlength="120" placeholder="z. B. Sekt kalt stellen" aria-label="Eigener Punkt"><button class="k">Hinzufügen</button></form></section></div>`;
-  $("#eigen").onsubmit = e => { e.preventDefault(); const t = $("#eigen-text").value.trim(); if (!t) return; S.eigene.push({ id: "c" + Date.now().toString(36), text: t }); sichern(); const y = scrollY; zeichnen(); scrollTo(0, y); $("#eigen-text").focus(); };
+  $("#eigen-text").value = getippt;
+  $("#eigen").onsubmit = e => { e.preventDefault(); const t = $("#eigen-text").value.trim(); if (!t) return; $("#eigen-text").value = ""; S.eigene.push({ id: "c" + Date.now().toString(36), text: t }); sichern(); const y = scrollY; zeichnen(); scrollTo(0, y); $("#eigen-text").focus(); };
 }
 
 // ---------- Übertragen ----------
@@ -656,7 +660,7 @@ function kurz(mitFotos) {
 // Fremde Daten nie ungeprüft übernehmen
 function pruefen(d) {
   if (!d || d.z !== 1 || !Array.isArray(d.b)) throw new Error("kein Zündplan");
-  const txt = (x, n) => String(x ?? "").slice(0, n), zahl = (x, a, b) => { const v = Number(x); return x !== null && x !== "" && isFinite(v) && v > 0 ? ZP.clamp(v, a, b) : null; }, kenn = x => txt(x, 90).replace(/[^\w-]/g, "");
+  const txt = (x, n) => ganz(String(x ?? "").slice(0, n)), zahl = (x, a, b) => { const v = Number(x); return x !== null && x !== "" && isFinite(v) && v > 0 ? ZP.clamp(v, a, b) : null; }, kenn = x => txt(x, 90).replace(/[^\w-]/g, "");
   const bestand = [], da = new Set();
   for (const r of d.b.slice(0, 3000)) {
     if (!r || typeof r !== "object") continue; const q = Object.assign({}, KAT.get(r.id), r), id = kenn(q.id); if (!id || da.has(id) || !q.name) continue; da.add(id);
@@ -734,4 +738,20 @@ if (S.live && liveZeilen().zeilen.some(r => r.zuenden - liveT() < 600)) liveOeff
 // Töne darf der Browser erst nach einer Berührung abspielen
 document.addEventListener("pointerdown", () => { if (ton && ton.state !== "running" && !$("#live").hidden) ton.resume(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "neu" && $("#live").hidden && !$("dialog[open]")) hinweis("Es gibt Neues in der App", "Aktualisieren", () => location.reload()); }), navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active && r.active.postMessage("pruefen")).catch(() => {});
+// Neue Version: von selbst neu laden, sobald gerade nichts offen ist und niemand tippt. Während der Show nie.
+let zuletzt = 0, neuUhr;
+for (const n of ["pointerdown", "pointermove", "keydown", "input", "scroll"]) addEventListener(n, () => { zuletzt = Date.now(); }, { capture: true, passive: true });
+const beschaeftigt = () => !$("#live").hidden || (S.live && liveT() > -600) || $("dialog[open]") || !$("#hinweis").hidden || !$("#speicher").hidden || (himmel && himmel.laeuft)
+  || ($("#eigen-text") && $("#eigen-text").value) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox" || Date.now() - zuletzt < 3000;
+function erneuern() {
+  clearTimeout(neuUhr);
+  // höchstens einmal pro Minute, falls der Server kurz abwechselnd alte und neue Dateien schickt
+  neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
+}
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.addEventListener("message", e => { if (e.data === "neu") erneuern(); });
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => {
+    if (r.active) r.active.postMessage("pruefen");
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => {}); });
+  }).catch(() => {});
+}

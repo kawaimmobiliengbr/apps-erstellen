@@ -22,4 +22,5 @@ keine elektrische Zündung.
 - Produktbilder werden direkt beim Hersteller oder Händler geladen und nicht kopiert. Fehlt ein
   Bild oder das Netz, erscheint ein gezeichnetes Symbol. Eigene Fotos bleiben auf dem Gerät.
 - Neue Artikel: eine Zeile in `katalog.js` ergänzen, Spalten siehe Kommentar über `ROH`.
-- Neue Dateien auch in der Liste in `sw.js` eintragen und dort die Version erhöhen.
+- Bei jeder Änderung die Version in `sw.js` erhöhen und neue Dateien dort eintragen. Offene Apps laden sich
+  dann von selbst neu, aber nie während der Show oder bei offenem Fenster.
