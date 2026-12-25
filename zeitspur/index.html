@@ -60,7 +60,7 @@ details{margin-top:18px}summary{font-weight:700;min-height:44px;cursor:pointer}
 .turn{transform:rotate(180deg)}.clock{font-size:60px;text-align:center;width:186px;height:186px;display:grid;place-items:center}
 .disc{width:110px;height:110px;animation:s 5s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
 .big{display:flex;gap:16px}.big .k{width:210px;height:186px;animation:f .6s ease-out}.big .k .y{font-size:58px;padding-top:8px}.big .k p{font-size:16px}.big .pat{height:34px}
-@keyframes f{from{transform:rotate(-200deg) scale(.3)}}.big .turn{animation:none}
+@keyframes f{from{transform:rotate(-200deg) scale(.3)}}.big .turn,.big.ruhig .k{animation:none}
 @media(max-width:760px){.mid{grid-template-columns:minmax(0,1fr);justify-items:center}.mid nav{justify-content:center}.disc{display:none}.big .k{width:160px;height:150px}.big .k .y{font-size:40px}.qr,.clock{width:150px;height:150px}.table{height:auto;min-height:100%}.k{width:88px}}
 @media(max-height:760px) and (min-width:761px){.qr,.clock{width:150px;height:150px}.big .k{height:150px}.big .k .y{font-size:44px}.side{padding-block:8px}.k{height:104px}}
 .links{display:flex;align-items:center;gap:14px}.hd{margin:0;font-weight:700;max-width:22ch}.hd:empty{display:none}.hd::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--b);margin-right:8px}
@@ -120,30 +120,31 @@ const setup=()=>`<main class="set"><section class="hero"><h1>Zeitspur</h1><p>Son
 <h2>Karten bis zum Sieg</h2><div class="step"><button data-do="goal" data-i="-1" aria-label="Weniger Karten" ${S.goal<6?'disabled':''}>−</button><span class="y">${S.goal}</span><button data-do="goal" data-i="1" aria-label="Mehr Karten" ${S.goal>19?'disabled':''}>+</button><span>Startkarte zählt mit</span></div>
 <div class="two"><div><h2>Vetos zum Start</h2>${chips('v0',{0:'0',1:'1',2:'2'},v=>S.v0===+v)}</div><div><h2>Zeit fürs Veto</h2>${chips('timer',{15:'15 s',30:'30 s',0:'Ohne'},v=>S.timer===+v)}</div></div>
 <button class="go" data-do="start" ${pool().length<S.goal*3?'disabled':''}>Spiel starten</button>
-<details><summary>Spielregeln</summary><p>Die Gegenseite scannt den Code. Auf dem Handy öffnet sich die Zeitspur-Seite, dort auf Abspielen tippen. Der Titel bleibt verdeckt, bis die Karte aufgedeckt ist. Danach bleibt das Handy verbunden und bekommt jeden neuen Song von selbst. Die Seite am Zug tippt auf eine Lücke in ihrer Zeitleiste und legt ab. Titel und Interpret darf sie laut nennen.</p><p>Liegt die Karte richtig, bleibt sie. Waren auch Titel und Interpret richtig, gibt es ein Veto dazu, höchstens fünf auf Vorrat. Liegt sie falsch, ist sie weg.</p><p>Vor dem Aufdecken kann die Gegenseite ein Veto auf eine andere Lücke setzen. War die Karte falsch gelegt und das Veto richtig, wandert sie zur Gegenseite. Es zählt das Jahr der ersten Veröffentlichung.</p><p>In einer Edition kommen nur Songs aus diesem Genre. Schlager gibt es fast nur dort, im klassischen Spiel sind bloß zehn Evergreens dabei.</p></details>
+<details><summary>Spielregeln</summary><p>Die Gegenseite scannt den Code. Auf dem Handy öffnet sich die Zeitspur-Seite, dort auf Abspielen tippen. Der Titel bleibt verdeckt, bis die Karte aufgedeckt ist. Danach bleibt das Handy verbunden und bekommt jeden neuen Song von selbst. Die Seite am Zug tippt auf eine Lücke in ihrer Zeitleiste, nennt laut Titel und Interpret und legt ab.</p><p>Hat die Gegenseite ein Veto, kann sie es jetzt auf eine andere Lücke setzen. Dann wird aufgedeckt. Liegt die Karte richtig, bleibt sie. War sie falsch gelegt und das Veto richtig, wandert sie zur Gegenseite, sonst ist sie weg. Es zählt das Jahr der ersten Veröffentlichung.</p><p>Nach dem Aufdecken tippt die Gegenseite an, ob Titel und Interpret richtig genannt waren. Dafür bekommt die Seite am Zug ein Veto, auch wenn die Karte falsch lag. Höchstens fünf auf Vorrat.</p><p>In einer Edition kommen nur Songs aus diesem Genre. Schlager gibt es fast nur dort, im klassischen Spiel sind bloß zehn Evergreens dabei.</p></details>
 <details><summary>Eigene Songs</summary><label for="own">Eine Zeile pro Song: Titel; Interpret; Jahr; Spotify-Link (Link darf fehlen)</label><textarea id="own" rows="5">${esc(S.own)}</textarea></details>
 <details><summary>Schon gespielte Songs</summary><p>${seen.length} Songs sind als gespielt gemerkt und kommen vorerst nicht wieder.</p><button data-do="forget">Merkliste leeren</button></details></section></main>`;
 function side(i){
   const p=S.p[i],me=i===S.turn,st=S.st;let say='',btn='',ln=line(p.c);
-  if(st==='play')if(me){say='Hör zu und wähle die Lücke für den Song.';btn=`<button class="go" data-do="lay" ${S.g==null?'disabled':''}>Karte ablegen</button>`;ln=line(p.c,{sel:S.g})}else say=S.play==='spotify'?'Code scannen, der Song öffnet sich in Spotify. Titel nicht verraten.':'Code scannen und auf dem Handy abspielen. Der Titel bleibt geheim.';
-  if(st==='judge')if(me)say='Karte liegt. Die Gegenseite prüft Titel und Interpret.';else{say='Wurden Titel und Interpret richtig genannt?';btn='<button class="go" data-do="yes">Ja, beides</button><button data-do="no">Nein</button>'}
+  if(st==='play')if(me){say='Wähle die Lücke, nenne Titel und Interpret und lege dann ab.';btn=`<button class="go" data-do="lay" ${S.g==null?'disabled':''}>Karte ablegen</button>`;ln=line(p.c,{sel:S.g})}else say=S.play==='spotify'?'Code scannen, der Song öffnet sich in Spotify. Titel nicht verraten.':'Code scannen und auf dem Handy abspielen. Der Titel bleibt geheim.';
   if(st==='veto')if(me)say=`${esc(opp().n)} überlegt, ob die Karte falsch liegt.`;else{say=`So liegt die Karte bei ${esc(act().n)}. Andere Lücke wählen?`;btn=`<button class="go" data-do="veto" ${S.vg==null?'disabled':''}>Veto einlegen</button><button data-do="pass">Kein Veto</button>`;ln=line(act().c,{sel:S.vg,old:S.g})}
   if(st==='show'||st==='end')say=S.msg[i];
+  if(st==='show'&&S.ask)if(me)say+=' Die Gegenseite prüft noch Titel und Interpret.';else{say+=` Hat ${esc(act().n)} Titel und Interpret richtig genannt?`;btn='<button class="go" data-do="yes">Ja, beides</button><button data-do="no">Nein</button>'}
+  if(st==='show'&&S.vor&&!me)btn='<button data-do="aendern">Antwort ändern</button>';
   return `<section class="side ${i?'b':'a'}"><div class="bar"><h2>${esc(p.n)}</h2><span class="cnt">${p.c.length} von ${S.goal}</span><span class="veto" aria-label="${p.v} Vetos">${p.v?'Veto '+'<i></i>'.repeat(p.v):'Kein Veto'}</span><p class="say">${say}</p>${btn}</div>${ln}</section>`;
 }
 const ziel=()=>S.play==='spotify'?link(S.s):Verbindung.adresse(S.room,S.s);
-const hdText=()=>S.play==='spotify'||S.st==='set'||!hd.handys?'':hd.spielt.size?'Song läuft auf dem Handy':hd.handys>1?hd.handys+' Handys verbunden':'Handy verbunden';
+const hdText=()=>S.play==='spotify'||S.st==='set'||!S.room?'':!hd.handys?'Handy-Code: '+S.room:(hd.spielt.size?'Song läuft auf dem Handy':hd.handys>1?hd.handys+' Handys verbunden':'Handy verbunden')+' ('+S.room+')';
 function mid(){
   const st=S.st,rot=S.turn===0?'turn':'';
-  const c=st==='play'?`<div class="qr ${rot}">${qr(ziel())||`<a href="${esc(ziel())}" target="_blank" rel="noopener">Song öffnen</a>`}</div>`:st==='show'||st==='end'?`<div class="big">${card(S.s)}${card(S.s,'turn')}</div>`:`<div class="clock y ${rot}" id="clk">${st==='veto'&&S.timer?S.left:'?'}</div>`;
-  return `<section class="mid"><div class="links">${disc(S.turn?'#35c4cf':'#ff8a3d')}<p class="hd" id="hd" role="status">${hdText()}</p></div>${c}<nav>${st==='show'?'<button class="go" data-do="next">Nächster Song</button><button data-do="void">Runde nicht werten</button>':st==='end'?'<button class="go" data-do="again">Revanche</button>':''}${st==='play'?'<button data-do="swap">Song tauschen</button>':''}${S.u&&st!=='show'&&st!=='end'?'<button data-do="undo">Rückgängig</button>':''}<button data-do="quit">${armed?'Wirklich beenden?':'Beenden'}</button></nav></section>`;
+  const c=st==='play'?`<div class="qr ${rot}">${qr(ziel())||`<a href="${esc(ziel())}" target="_blank" rel="noopener">Song öffnen</a>`}</div>`:st==='show'||st==='end'?`<div class="big${dreht?'':' ruhig'}">${card(S.s)}${card(S.s,'turn')}</div>`:`<div class="clock y ${rot}" id="clk">${st==='veto'&&S.timer?S.left:'?'}</div>`;
+  return `<section class="mid"><div class="links">${disc(S.turn?'#35c4cf':'#ff8a3d')}<p class="hd" id="hd" role="status">${hdText()}</p></div>${c}<nav>${st==='show'?`<button class="go" data-do="next" ${S.ask?'disabled':''}>Nächster Song</button><button data-do="void">Runde nicht werten</button>`:st==='end'?'<button class="go" data-do="again">Revanche</button>':''}${st==='play'?'<button data-do="swap">Song tauschen</button>':''}${S.u&&st!=='show'&&st!=='end'?'<button data-do="undo">Rückgängig</button>':''}<button data-do="quit">${armed?'Wirklich beenden?':'Beenden'}</button></nav></section>`;
 }
 function render(){
   clearInterval(tick);const tbl=S.st!=='set',y=scrollY,rollen=[...app.querySelectorAll('.side')].map(e=>e.scrollTop),open=[...app.querySelectorAll('details')].map(d=>d.open);
   app.innerHTML=tbl?`<main class="table">${side(1)}${mid()}${side(0)}</main>`:setup();
   if(tbl)app.querySelectorAll('.side').forEach((e,i)=>e.scrollTop=rollen[i]||0);
   if(!tbl){app.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);scrollTo(0,y)}
-  store(KEY,S);funk();
+  dreht=false;store(KEY,S);funk();
   if(S.st==='veto'&&S.timer&&S.vg==null)tick=setInterval(()=>{S.left--;if(S.left<1)go('pass');else document.getElementById('clk').textContent=S.left;store(KEY,S)},1000);
 }
 // Handy: bekommt nach jedem Zug den aktuellen Stand. Titel und Jahr gehen erst nach dem Aufdecken raus.
@@ -160,14 +161,16 @@ function funk(){
   if(ka)ka.sende(stand());
 }
 const snap=()=>{S.u=null;S.u=JSON.stringify(S)};
-const deal=()=>{const s=pick();if(!s){S.st='end';const w=Math.sign(S.p[0].c.length-S.p[1].c.length);S.msg=[w,-w].map(x=>'Alle Songs sind gespielt. '+(x>0?'Du gewinnst.':x<0?'Du verlierst.':'Unentschieden.'));return}S.s=s;S.g=S.vg=null;S.ok=false;S.u=null;S.st='play'};
+const deal=()=>{const s=pick();if(!s){S.st='end';const w=Math.sign(S.p[0].c.length-S.p[1].c.length);S.msg=[w,-w].map(x=>'Alle Songs sind gespielt. '+(x>0?'Du gewinnst.':x<0?'Du verlierst.':'Unentschieden.'));return}S.s=s;S.g=S.vg=null;S.ask=false;S.vor=null;S.u=null;S.st='play'};
+let dreht=false,offenSeit=0; // Die Karte dreht sich nur beim Aufdecken, nicht nach jeder Antwort.
 function reveal(){
+  dreht=true;offenSeit=Date.now();
   const a=act(),o=opp(),y=S.s.y,right=fits(a.c,S.g,y),v=S.vg!=null;let m,n;
   if(v)o.v--;
-  if(right){a.c.splice(S.g,0,S.s);const plus=S.ok&&a.v<5;if(plus)a.v++;m='Richtig, die Karte gehört dir.'+(plus?' Dazu gibt es ein Veto.':'');n=v?'Dein Veto lag falsch, es ist verbraucht.':`${a.n} lag richtig.`}
+  if(right){a.c.splice(S.g,0,S.s);m='Richtig, die Karte gehört dir.';n=v?'Dein Veto lag falsch, es ist verbraucht.':`${a.n} lag richtig.`}
   else if(v&&fits(a.c,S.vg,y)){insert(o,S.s);m=`Falsch gelegt. ${o.n} klaut die Karte.`;n='Veto richtig, die Karte gehört dir.'}
   else{m='Falsch gelegt, die Karte ist weg.';n=v?'Auch dein Veto lag falsch. Die Karte ist weg.':`${a.n} lag falsch.`}
-  const w=S.p.findIndex(p=>p.c.length>=S.goal);S.st=w<0?'show':'end';S.msg=[];S.msg[S.turn]=m;S.msg[1-S.turn]=n;
+  const w=S.p.findIndex(p=>p.c.length>=S.goal);S.st=w<0?'show':'end';S.ask=w<0&&a.v<5;if(w<0&&a.v>4)m+=' Dein Veto-Vorrat ist voll.';S.msg=[];S.msg[S.turn]=m;S.msg[1-S.turn]=n;
   if(w>=0){S.msg[w]+=' Du hast gewonnen!';S.msg[1-w]+=` ${S.p[w].n} gewinnt.`}
   S.msg=S.msg.map(esc);
 }
@@ -175,19 +178,21 @@ const D={
 bl(d){const v=+d.v;S.bl=S.bl.includes(v)?S.bl.filter(x=>x!==v):S.bl.concat(v)},allbl(){S.bl=S.bl.length===8?[]:Object.keys(BL).map(Number)},
 opt(d){S[d.k]=d.k==='v0'||d.k==='timer'?+d.v:d.v},goal(d){S.goal=Math.min(20,Math.max(5,S.goal+ +d.i))},forget(){seen=[];store(SEEN,seen)},
 start(){if(pool().length<S.goal*3)return;S.used=[];S.p=[0,1].map(i=>({n:S.names[i].trim()||['Orange','Türkis'][i],c:[],v:S.v0}));S.p.forEach(p=>p.c.push(pick()));S.turn=Math.random()<.5?0:1;deal()},
-gap(d){S[S.st==='veto'?'vg':'g']=+d.i},lay(){if(S.g==null)return;snap();S.st='judge'},
-yes(){judge(true)},no(){judge(false)},
+gap(d){S[S.st==='veto'?'vg':'g']=+d.i},lay(){if(S.g==null)return;snap();if(opp().v>0){S.left=S.timer;S.vg=null;S.st='veto'}else reveal()},
+yes(){urteil(true)},no(){urteil(false)},
 veto(){if(S.vg!=null)reveal()},pass(){S.vg=null;reveal()},swap(){deal()},undo(){if(S.u)S=JSON.parse(S.u)},
-void(){S=JSON.parse(S.u);deal()},next(){S.turn=1-S.turn;deal()},again(){D.start()},
+void(){S=JSON.parse(S.u);deal()},aendern(){if(S.st!=='show'||!S.vor)return;act().v=S.vor.v;S.msg=S.vor.msg;S.vor=null;S.ask=true},next(){if(S.ask)return;S.turn=1-S.turn;deal()},again(){D.start()},
 quit(){if(!armed){armed=true;return}S.st='set'}
 };
-function judge(ok){const u=S.u;S.ok=ok;S.u=u;if(opp().v>0){S.left=S.timer;S.vg=null;S.st='veto'}else reveal()}
+// Nach dem Aufdecken: Die Gegenseite sagt, ob Titel und Interpret stimmten. Dafür gibt es ein Veto, egal ob die Karte richtig lag.
+// Direkt nach dem Aufdecken kurz gesperrt, damit ein Doppeltipp auf „Veto einlegen“ nicht gleich antwortet.
+function urteil(ok){if(S.st!=='show'||!S.ask||Date.now()-offenSeit<900)return;S.ask=false;S.vor={v:act().v,msg:S.msg.slice()};if(ok)act().v++;S.msg[S.turn]+=ok?' Titel und Interpret stimmen, du bekommst ein Veto.':' Für Titel und Interpret gibt es kein Veto.';S.msg[1-S.turn]+=ok?` ${esc(act().n)} bekommt ein Veto.`:''}
 function go(k,d={}){if(k!=='quit')armed=false;D[k](d);if(k==='quit'&&S.st==='set')armed=false;render()}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b&&!b.disabled)go(b.dataset.do,b.dataset)});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='own'){S.own=t.value;document.getElementById('cnt').textContent=count();app.querySelector('[data-do=start]').disabled=pool().length<S.goal*3}else if(t.id==='n0'||t.id==='n1')S.names[+t.id[1]]=t.value;store(KEY,S)});
 let wl=null;const wake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch(e){}};
 app.addEventListener('click',()=>{if(S.st!=='set')wake()});
-const boot=d=>{const o=d&&d.st?d:load(KEY);seen=load(SEEN)||[];if(o&&o.st)S=Object.assign(fresh(),o);render()};
+const boot=d=>{const o=d&&d.st?d:load(KEY);seen=load(SEEN)||[];if(o&&o.st)S=Object.assign(fresh(),o);if(S.st==='judge')S.st='play';render()};
 const h=window.claude?.hot;h?.snapshot?.(()=>S);if(h?.ready)h.ready(boot);else boot(h?.data);
 }
 </script></body></html>

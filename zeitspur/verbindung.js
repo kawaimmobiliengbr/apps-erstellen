@@ -16,7 +16,7 @@ window.Verbindung = (() => {
     try { const [t, a, i] = auspack(k.slice(1)).split('\n'); return t && a ? { t, a, l: /^\w+$/.test(i || '') ? 'https://open.spotify.com/track/' + i : '', own: 1 } : null; } catch (e) { return null; }
   }
   const adresse = (r, s) => new URL('handy.html#' + r + '-' + kennung(s), location.href).href;
-  const lies = hash => { const m = /^#([A-Z2-9]{5})-(~?[\w-]+)$/.exec(hash || ''); return m ? { raum: m[1], kennung: m[2] } : null; };
+  const lies = hash => { const m = /^#([A-HJ-NP-Z2-9]{5})(?:-(~?[\w-]+))?$/.exec(hash || ''); return m ? { raum: m[1], kennung: m[2] || '' } : null; };
 
   // rolle: 'tablet' oder 'handy'. melde(nachricht) kommt vom anderen Gerät, stand({an, handys, tablet, da}) bei jeder Änderung.
   function kanal(r, rolle, melde, stand) {
