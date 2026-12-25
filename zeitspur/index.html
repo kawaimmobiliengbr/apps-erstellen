@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Zeitspur Musikspiel</title>
+<meta name="description" content="Zeitspur ist ein Musik-Brettspiel für zwei Seiten an einem Tablet, das flach auf dem Tisch liegt. Eine Seite scannt den QR-Code und spielt den Song verdeckt auf dem Handy, die andere ordnet ihn nach Jahr in ihre Zeitleiste ein. Mit Veto lassen sich Karten klauen. Farbige Tischhälften in Orange und Türkis, Karten im Muster ihres Jahrzehnts. Partyspiel, Musikquiz, Songs nach Jahr sortieren.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zeitspur">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="schriften.css">
+<style>
+:root{color-scheme:light;--plum:#2d1033;--a:#ff8a3d;--b:#35c4cf;--paper:#fffaf0;--pink:#e5266e;--ink:#2d1033}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--plum);color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.y{font-family:"Bowlby One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:700 16px/1.2 Figtree,system-ui,sans-serif;min-height:46px;border-radius:12px;border:0;background:var(--paper);color:var(--ink);padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--pink);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+/* Einstellungen */
+.set{min-height:100%;background:var(--a);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.hero{background:var(--plum);color:var(--paper);padding:36px max(24px,4vw);display:flex;flex-direction:column;gap:18px}
+.hero h1{font-size:clamp(40px,5.2vw,64px)}.hero p{margin:0;font-size:18px;max-width:34ch}.hero svg{width:100%;height:auto;margin-block:auto}
+.form{padding:32px max(24px,4vw) 40px}.form h2{font-size:22px;margin:24px 0 10px}.form>h2:first-child{margin-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,textarea{font:500 16px/1.4 Figtree,system-ui,sans-serif;width:100%;min-height:48px;border:0;border-radius:12px;padding:10px 14px;background:var(--paper);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:#ffc79f}.chips button[aria-pressed=true]{background:var(--plum);color:#fff}
+.step{display:flex;align-items:center;gap:14px}.step .y{font-size:34px;min-width:2ch;text-align:center}
+.form .go{width:100%;min-height:60px;font-size:20px;margin-top:22px}.note{margin:10px 0 0}
+details{margin-top:18px}summary{font-weight:700;min-height:44px;cursor:pointer}
+@media(max-width:760px){.set{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:210px}}
+/* Tisch */
+.table{height:100%;min-height:620px;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+.side{padding:12px 16px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.side.b{background:var(--b);transform:rotate(180deg)}.side.a{background:var(--a)}
+.bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}.bar h2{font-size:24px}.bar .cnt{font-weight:800}
+.veto{display:flex;gap:4px;align-items:center;font-weight:700}.veto i{width:20px;height:20px;border-radius:50%;background:var(--pink);border:4px double #fff}
+.say{flex:1 1 260px;font-size:17px;font-weight:700;margin:0}
+.line{list-style:none;margin:auto 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 4px;align-items:stretch;justify-content:center}
+.k{color:var(--ink);width:112px;height:118px;background:var(--paper);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 0 #2d103344}
+.k .y{font-size:25px;padding:5px 8px 0}.k p{margin:0;padding:1px 8px;font-size:13px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.k b{font-weight:800}.k p{flex:none}.k p+p{-webkit-line-clamp:1}
+.many .k{width:92px;height:82px}.many .k .y{font-size:21px;padding-top:3px}.many .k p{-webkit-line-clamp:2}.many .k p+p{display:none}
+.pat{height:22px;flex:none}.many .pat{height:14px}
+.p50{background:repeating-linear-gradient(90deg,#c9ced6 0 9px,#7c8794 9px 12px)}
+.p60{background:radial-gradient(circle,#e5266e 4px,#ffd23f 4.5px) 0 0/14px 11px}
+.p70{background:linear-gradient(#7a3b12 33%,#e8731c 33% 66%,#f6b93b 66%)}
+.p80{background:repeating-linear-gradient(90deg,#0000 0 10px,#fff 10px 12px),linear-gradient(90deg,#2f5bea,#e5266e)}
+.p90{background:linear-gradient(100deg,#b8f0d0,#a9c8ff,#f3b6ff,#ffe9a8,#b8f0d0)}
+.p100{background:conic-gradient(#1d6fd6 25%,#8cc4ff 0 50%,#1d6fd6 0 75%,#8cc4ff 0) 0 0/14px 14px}
+.p110{background:repeating-linear-gradient(135deg,#ff6f61 0 10px,#2d1033 10px 20px)}
+.p120{background:radial-gradient(circle at 50% 120%,#7a35e0 45%,#ffd23f 47% 65%,#ff8a3d 67%) 0 0/36px 22px}
+.g{width:46px;min-height:80px;padding:0;border:3px dashed var(--ink);background:#ffffff66;font-size:24px}
+.g[aria-pressed=true]{background:var(--pink);border:3px solid #fff;color:#fff}.g.old{background:var(--plum);color:#fff;border-style:solid;opacity:1}
+.mid{color:var(--paper);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;padding:12px 16px}
+.mid nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.mid nav button{background:#5b2f63;color:#fff}.mid nav .go{background:var(--pink)}
+.qr{background:#fff;padding:10px;border-radius:14px;width:186px;height:186px}.qr svg{width:100%;height:100%;display:block}
+.turn{transform:rotate(180deg)}.clock{font-size:60px;text-align:center;width:186px;height:186px;display:grid;place-items:center}
+.disc{width:110px;height:110px;animation:s 5s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.big{display:flex;gap:16px}.big .k{width:210px;height:186px;animation:f .6s ease-out}.big .k .y{font-size:58px;padding-top:8px}.big .k p{font-size:16px}.big .pat{height:34px}
+@keyframes f{from{transform:rotate(-200deg) scale(.3)}}.big .turn{animation:none}
+@media(max-width:760px){.mid{grid-template-columns:minmax(0,1fr);justify-items:center}.mid nav{justify-content:center}.disc{display:none}.big .k{width:160px;height:150px}.big .k .y{font-size:40px}.qr,.clock{width:150px;height:150px}.table{height:auto;min-height:100%}.k{width:88px}}
+@media(max-height:760px) and (min-width:761px){.qr,.clock{width:150px;height:150px}.big .k{height:150px}.big .k .y{font-size:44px}.side{padding-block:8px}.k{height:104px}}
+.links{display:flex;align-items:center;gap:14px}.hd{margin:0;font-weight:700;max-width:22ch}.hd:empty{display:none}.hd::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--b);margin-right:8px}
+</style>
+<div id="app" style="height:100%"></div>
+<script src="vendor/qrcode.js"></script>
+<script src="songs.js"></script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="verbindung.js"></script>
+<script>
+{
+const BL={50:'50er',60:'60er',70:'70er',80:'80er',90:'90er',100:'2000er',110:'2010er',120:'Ab 2020'};
+const MODE={locker:['Locker',[80,18,2]],mix:['Gemischt',[50,35,15]],kenner:['Kenner',[15,45,40]]};
+const ED={mix:['Klassisch','Bunter Mix aus allen Genres, Schlager nur ganz selten.'],S:['Alter Schlager','Nur Schlager von früher.'],P:['Partyschlager','Nur Party- und neuere Schlager.'],R:['Rock & Metal','Nur Rock und Metal.'],O:['Pop','Nur Pop.'],H:['Hip-Hop & R&B','Nur Hip-Hop, Rap und R&B.'],D:['Dance & Elektro','Nur Dance und Elektro.']};
+const PLAY={handy:'Verdeckt auf dem Handy',spotify:'In Spotify, Titel sichtbar'};
+const PNOTE={handy:'Das Handy spielt den Song und zeigt den Titel erst nach dem Aufdecken. Ganze Songs mit Spotify Premium, sonst 30 Sekunden Hörprobe.',spotify:'Der Code öffnet den ganzen Song in Spotify. Dort steht der Titel auf dem Handy.'};
+const LANG={all:'Alles',de:'Nur deutschsprachig',int:'Nur international'};
+const NOW=new Date().getFullYear(),KEY='zeitspur2',SEEN='zeitspur2-gespielt',app=document.getElementById('app');
+const fresh=()=>({st:'set',names:['',''],goal:13,v0:0,timer:15,bl:Object.keys(BL).map(Number),mode:'mix',ed:'mix',lang:'all',own:'',play:'handy',room:Verbindung.raum()});
+let S=fresh(),seen=[],tick=null,armed=false;
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),id=s=>s.t+'|'+s.a;
+const own=()=>S.own.split('\n').map(l=>{const p=l.split(';').map(x=>x.trim()),y=+p[2];return{t:p[0],a:p[1],y,n:2,own:1,b:y<1960?50:y>2019?120:Math.floor(y/10)*10-1900,l:/^https:\/\/open\.spotify\.com\/\S+$/.test(p[3]||'')?p[3]:''}}).filter(s=>s.t&&s.a&&s.y>=1950&&s.y<=NOW);
+const pool=()=>SONGS.concat(own()).filter(s=>S.bl.includes(s.b)&&(s.own||s.l)&&(s.own||(S.ed==='mix'?!s.x:s.g.includes(S.ed)))&&(s.own||S.lang==='all'||(S.lang==='de')===!!s.d));
+const link=s=>s.l||'https://open.spotify.com/search/'+encodeURIComponent(s.t+' '+s.a);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function pick(){
+  const all=pool(),inGame=new Set(S.used||[]);let c=all.filter(s=>!inGame.has(id(s))&&!seen.includes(id(s)));
+  if(!c.length){const p=new Set(all.map(id));seen=seen.filter(i=>!p.has(i));c=all.filter(s=>!inGame.has(id(s)))}
+  if(!c.length)return null;
+  const b=S.ed==='mix'?rnd([...new Set(c.map(s=>s.b))]):rnd(c).b;c=c.filter(s=>s.b===b);
+  const w=MODE[S.mode][1],ls=[1,2,3].filter(n=>c.some(s=>s.n===n));let r=Math.random()*ls.reduce((x,n)=>x+w[n-1],0),lv=ls[ls.length-1];
+  for(const n of ls){r-=w[n-1];if(r<0){lv=n;break}}
+  c=c.filter(s=>s.n===lv);const rec=(S.used||[]).slice(-12).map(i=>i.split('|')[1]),f=c.filter(s=>!rec.includes(s.a));if(f.length)c=f;
+  const y=rnd([...new Set(c.map(s=>s.y))]),s=rnd(c.filter(s=>s.y===y));
+  S.used.push(id(s));seen.push(id(s));store(SEEN,seen);return s;
+}
+const act=()=>S.p[S.turn],opp=()=>S.p[1-S.turn];
+const fits=(c,g,y)=>(g===0||c[g-1].y<=y)&&(g===c.length||y<=c[g].y);
+const insert=(p,s)=>{let i=p.c.findIndex(x=>x.y>s.y);p.c.splice(i<0?p.c.length:i,0,s)};
+const card=(s,x='')=>`<div class="k ${x}"><div class="pat p${s.b}"></div><div class="y">${s.y}</div><p><b>${esc(s.t)}</b></p><p>${esc(s.a)}</p></div>`;
+const line=(c,o)=>`<ol class="line ${c.length>(o?5:7)?'many':''}">${o?gap(0,o):''}${c.map((s,i)=>`<li>${card(s)}</li>${o?gap(i+1,o):''}`).join('')}</ol>`;
+const gap=(i,o)=>`<li><button class="g ${o.old===i?'old':''}" data-do="gap" data-i="${i}" ${o.old===i?'disabled':''} aria-pressed="${o.sel===i}" aria-label="Lücke ${i+1}">${o.old===i?'●':o.sel===i?'✓':'+'}</button></li>`;
+const disc=c=>`<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#150619"/><g fill="none" stroke="#5b2f63" stroke-width="1.4"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="35"/><circle cx="50" cy="50" r="28"/></g><circle cx="50" cy="50" r="19" fill="${c}"/><path d="M50 34v9" stroke="#fffaf0" stroke-width="4"/><circle cx="50" cy="50" r="3" fill="#fffaf0"/></svg>`;
+const qr=t=>{if(typeof qrcode==='undefined')return '';const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:8,scalable:true})};
+const chips=(k,o,on)=>`<div class="chips">${Object.entries(o).map(([v,n])=>`<button data-do="opt" data-k="${k}" data-v="${v}" aria-pressed="${on(v)}">${Array.isArray(n)?n[0]:n}</button>`).join('')}</div>`;
+const count=()=>{const n=pool().length;return `${n.toLocaleString('de-DE')} Songs in dieser Auswahl.`+(n<S.goal*3?' Das ist zu wenig für eine Partie. Wähle mehr Jahrzehnte oder weniger Karten.':'')};
+const HERO=`<svg viewBox="0 0 440 330" role="img" aria-label="Schallplatte, aus der eine Reihe Jahrzehntkarten läuft"><circle cx="175" cy="150" r="140" fill="#150619"/><g fill="none" stroke="#5b2f63" stroke-width="2.5"><circle cx="175" cy="150" r="122"/><circle cx="175" cy="150" r="104"/><circle cx="175" cy="150" r="86"/><circle cx="175" cy="150" r="68"/></g><circle cx="175" cy="150" r="48" fill="#ff8a3d"/><path d="M175 102a48 48 0 0 1 0 96z" fill="#35c4cf"/><circle cx="175" cy="150" r="7" fill="#fffaf0"/><path d="M372 16v98l-86 78" fill="none" stroke="#fffaf0" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><circle cx="372" cy="20" r="20" fill="#e5266e"/><g font-family="Bowlby One,sans-serif" font-size="27" text-anchor="middle">${[['64','#ffd23f',22,-9],['78','#e8731c',122,-3],['85','#2f5bea',222,3],['99','#a9c8ff',322,9]].map(([t,c,x,r])=>`<g transform="translate(${x} 214) rotate(${r} 45 50)"><rect width="92" height="104" rx="12" fill="#fffaf0"/><path d="M0 32V12Q0 0 12 0h68q12 0 12 12v20z" fill="${c}"/><text x="46" y="78" fill="#2d1033">${t}</text></g>`).join('')}</g></svg>`;
+const setup=()=>`<main class="set"><section class="hero"><h1>Zeitspur</h1><p>Song hören, Jahr einordnen, Karten klauen. Das Tablet liegt zwischen euch auf dem Tisch.</p>${HERO}</section><section class="form">
+<h2>Wer spielt?</h2><div class="two"><input id="n0" maxlength="16" placeholder="Seite Orange" aria-label="Name Seite Orange" value="${esc(S.names[0])}"><input id="n1" maxlength="16" placeholder="Seite Türkis" aria-label="Name Seite Türkis" value="${esc(S.names[1])}"></div>
+<h2>Edition</h2>${chips('ed',Object.fromEntries(Object.entries(ED).map(([k,v])=>[k,[v[0].replace(/&/g,'&amp;')]])),v=>S.ed===v)}<p class="note">${ED[S.ed][1].replace(/&/g,'&amp;')}</p>
+<h2>Jahrzehnte</h2><div class="chips">${Object.entries(BL).map(([v,n])=>`<button data-do="bl" data-v="${v}" aria-pressed="${S.bl.includes(+v)}">${n}</button>`).join('')}<button data-do="allbl">${S.bl.length===8?'Alle abwählen':'Alle wählen'}</button></div>
+<h2>Sprache</h2>${chips('lang',LANG,v=>S.lang===v)}<h2>Schwierigkeit</h2>${chips('mode',MODE,v=>S.mode===v)}
+<h2>Song abspielen</h2>${chips('play',PLAY,v=>S.play===v)}<p class="note">${PNOTE[S.play]}</p>
+<p class="note" id="cnt" role="status">${count()}</p>
+<h2>Karten bis zum Sieg</h2><div class="step"><button data-do="goal" data-i="-1" aria-label="Weniger Karten" ${S.goal<6?'disabled':''}>−</button><span class="y">${S.goal}</span><button data-do="goal" data-i="1" aria-label="Mehr Karten" ${S.goal>19?'disabled':''}>+</button><span>Startkarte zählt mit</span></div>
+<div class="two"><div><h2>Vetos zum Start</h2>${chips('v0',{0:'0',1:'1',2:'2'},v=>S.v0===+v)}</div><div><h2>Zeit fürs Veto</h2>${chips('timer',{15:'15 s',30:'30 s',0:'Ohne'},v=>S.timer===+v)}</div></div>
+<button class="go" data-do="start" ${pool().length<S.goal*3?'disabled':''}>Spiel starten</button>
+<details><summary>Spielregeln</summary><p>Die Gegenseite scannt den Code. Auf dem Handy öffnet sich die Zeitspur-Seite, dort auf Abspielen tippen. Der Titel bleibt verdeckt, bis die Karte aufgedeckt ist. Danach bleibt das Handy verbunden und bekommt jeden neuen Song von selbst. Die Seite am Zug tippt auf eine Lücke in ihrer Zeitleiste und legt ab. Titel und Interpret darf sie laut nennen.</p><p>Liegt die Karte richtig, bleibt sie. Waren auch Titel und Interpret richtig, gibt es ein Veto dazu, höchstens fünf auf Vorrat. Liegt sie falsch, ist sie weg.</p><p>Vor dem Aufdecken kann die Gegenseite ein Veto auf eine andere Lücke setzen. War die Karte falsch gelegt und das Veto richtig, wandert sie zur Gegenseite. Es zählt das Jahr der ersten Veröffentlichung.</p><p>In einer Edition kommen nur Songs aus diesem Genre. Schlager gibt es fast nur dort, im klassischen Spiel sind bloß zehn Evergreens dabei.</p></details>
+<details><summary>Eigene Songs</summary><label for="own">Eine Zeile pro Song: Titel; Interpret; Jahr; Spotify-Link (Link darf fehlen)</label><textarea id="own" rows="5">${esc(S.own)}</textarea></details>
+<details><summary>Schon gespielte Songs</summary><p>${seen.length} Songs sind als gespielt gemerkt und kommen vorerst nicht wieder.</p><button data-do="forget">Merkliste leeren</button></details></section></main>`;
+function side(i){
+  const p=S.p[i],me=i===S.turn,st=S.st;let say='',btn='',ln=line(p.c);
+  if(st==='play')if(me){say='Hör zu und wähle die Lücke für den Song.';btn=`<button class="go" data-do="lay" ${S.g==null?'disabled':''}>Karte ablegen</button>`;ln=line(p.c,{sel:S.g})}else say=S.play==='spotify'?'Code scannen, der Song öffnet sich in Spotify. Titel nicht verraten.':'Code scannen und auf dem Handy abspielen. Der Titel bleibt geheim.';
+  if(st==='judge')if(me)say='Karte liegt. Die Gegenseite prüft Titel und Interpret.';else{say='Wurden Titel und Interpret richtig genannt?';btn='<button class="go" data-do="yes">Ja, beides</button><button data-do="no">Nein</button>'}
+  if(st==='veto')if(me)say=`${esc(opp().n)} überlegt, ob die Karte falsch liegt.`;else{say=`So liegt die Karte bei ${esc(act().n)}. Andere Lücke wählen?`;btn=`<button class="go" data-do="veto" ${S.vg==null?'disabled':''}>Veto einlegen</button><button data-do="pass">Kein Veto</button>`;ln=line(act().c,{sel:S.vg,old:S.g})}
+  if(st==='show'||st==='end')say=S.msg[i];
+  return `<section class="side ${i?'b':'a'}"><div class="bar"><h2>${esc(p.n)}</h2><span class="cnt">${p.c.length} von ${S.goal}</span><span class="veto" aria-label="${p.v} Vetos">${p.v?'Veto '+'<i></i>'.repeat(p.v):'Kein Veto'}</span><p class="say">${say}</p>${btn}</div>${ln}</section>`;
+}
+const ziel=()=>S.play==='spotify'?link(S.s):Verbindung.adresse(S.room,S.s);
+const hdText=()=>S.play==='spotify'||S.st==='set'||!hd.handys?'':hd.spielt.size?'Song läuft auf dem Handy':hd.handys>1?hd.handys+' Handys verbunden':'Handy verbunden';
+function mid(){
+  const st=S.st,rot=S.turn===0?'turn':'';
+  const c=st==='play'?`<div class="qr ${rot}">${qr(ziel())||`<a href="${esc(ziel())}" target="_blank" rel="noopener">Song öffnen</a>`}</div>`:st==='show'||st==='end'?`<div class="big">${card(S.s)}${card(S.s,'turn')}</div>`:`<div class="clock y ${rot}" id="clk">${st==='veto'&&S.timer?S.left:'?'}</div>`;
+  return `<section class="mid"><div class="links">${disc(S.turn?'#35c4cf':'#ff8a3d')}<p class="hd" id="hd" role="status">${hdText()}</p></div>${c}<nav>${st==='show'?'<button class="go" data-do="next">Nächster Song</button><button data-do="void">Runde nicht werten</button>':st==='end'?'<button class="go" data-do="again">Revanche</button>':''}${st==='play'?'<button data-do="swap">Song tauschen</button>':''}${S.u&&st!=='show'&&st!=='end'?'<button data-do="undo">Rückgängig</button>':''}<button data-do="quit">${armed?'Wirklich beenden?':'Beenden'}</button></nav></section>`;
+}
+function render(){
+  clearInterval(tick);const tbl=S.st!=='set',y=scrollY,rollen=[...app.querySelectorAll('.side')].map(e=>e.scrollTop),open=[...app.querySelectorAll('details')].map(d=>d.open);
+  app.innerHTML=tbl?`<main class="table">${side(1)}${mid()}${side(0)}</main>`:setup();
+  if(tbl)app.querySelectorAll('.side').forEach((e,i)=>e.scrollTop=rollen[i]||0);
+  if(!tbl){app.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);scrollTo(0,y)}
+  store(KEY,S);funk();
+  if(S.st==='veto'&&S.timer&&S.vg==null)tick=setInterval(()=>{S.left--;if(S.left<1)go('pass');else document.getElementById('clk').textContent=S.left;store(KEY,S)},1000);
+}
+// Handy: bekommt nach jedem Zug den aktuellen Stand. Titel und Jahr gehen erst nach dem Aufdecken raus.
+let hd={an:false,handys:0,spielt:new Set()},ka=null,kaRaum='';
+const stand=()=>S.play==='spotify'||S.st==='set'||!S.s?{k:'pause'}:S.st==='show'||S.st==='end'?{k:'auf',c:Verbindung.kennung(S.s),s:{t:S.s.t,a:S.s.a,y:S.s.y,l:link(S.s)}}:{k:'song',c:Verbindung.kennung(S.s),tausch:S.st==='play'};
+const hdZeig=()=>{const e=document.getElementById('hd');if(e)e.textContent=hdText()};
+function funk(){
+  if(S.play==='spotify'&&!ka)return;
+  if(S.st!=='set'&&kaRaum!==S.room){kaRaum=S.room;ka=Verbindung.kanal(S.room,'tablet',m=>{
+    if(m.k==='an'||m.k==='hallo')ka&&ka.sende(stand());
+    if(m.k==='spielt'){hd.spielt[m.an?'add':'delete'](m.ich);hdZeig()}
+    if(m.k==='tauschen'&&S.st==='play'&&S.s&&m.c===Verbindung.kennung(S.s))go('swap');
+  },s=>{Object.assign(hd,s);hd.spielt.forEach(k=>s.da.includes(k)||hd.spielt.delete(k));hdZeig()})}
+  if(ka)ka.sende(stand());
+}
+const snap=()=>{S.u=null;S.u=JSON.stringify(S)};
+const deal=()=>{const s=pick();if(!s){S.st='end';const w=Math.sign(S.p[0].c.length-S.p[1].c.length);S.msg=[w,-w].map(x=>'Alle Songs sind gespielt. '+(x>0?'Du gewinnst.':x<0?'Du verlierst.':'Unentschieden.'));return}S.s=s;S.g=S.vg=null;S.ok=false;S.u=null;S.st='play'};
+function reveal(){
+  const a=act(),o=opp(),y=S.s.y,right=fits(a.c,S.g,y),v=S.vg!=null;let m,n;
+  if(v)o.v--;
+  if(right){a.c.splice(S.g,0,S.s);const plus=S.ok&&a.v<5;if(plus)a.v++;m='Richtig, die Karte gehört dir.'+(plus?' Dazu gibt es ein Veto.':'');n=v?'Dein Veto lag falsch, es ist verbraucht.':`${a.n} lag richtig.`}
+  else if(v&&fits(a.c,S.vg,y)){insert(o,S.s);m=`Falsch gelegt. ${o.n} klaut die Karte.`;n='Veto richtig, die Karte gehört dir.'}
+  else{m='Falsch gelegt, die Karte ist weg.';n=v?'Auch dein Veto lag falsch. Die Karte ist weg.':`${a.n} lag falsch.`}
+  const w=S.p.findIndex(p=>p.c.length>=S.goal);S.st=w<0?'show':'end';S.msg=[];S.msg[S.turn]=m;S.msg[1-S.turn]=n;
+  if(w>=0){S.msg[w]+=' Du hast gewonnen!';S.msg[1-w]+=` ${S.p[w].n} gewinnt.`}
+  S.msg=S.msg.map(esc);
+}
+const D={
+bl(d){const v=+d.v;S.bl=S.bl.includes(v)?S.bl.filter(x=>x!==v):S.bl.concat(v)},allbl(){S.bl=S.bl.length===8?[]:Object.keys(BL).map(Number)},
+opt(d){S[d.k]=d.k==='v0'||d.k==='timer'?+d.v:d.v},goal(d){S.goal=Math.min(20,Math.max(5,S.goal+ +d.i))},forget(){seen=[];store(SEEN,seen)},
+start(){if(pool().length<S.goal*3)return;S.used=[];S.p=[0,1].map(i=>({n:S.names[i].trim()||['Orange','Türkis'][i],c:[],v:S.v0}));S.p.forEach(p=>p.c.push(pick()));S.turn=Math.random()<.5?0:1;deal()},
+gap(d){S[S.st==='veto'?'vg':'g']=+d.i},lay(){if(S.g==null)return;snap();S.st='judge'},
+yes(){judge(true)},no(){judge(false)},
+veto(){if(S.vg!=null)reveal()},pass(){S.vg=null;reveal()},swap(){deal()},undo(){if(S.u)S=JSON.parse(S.u)},
+void(){S=JSON.parse(S.u);deal()},next(){S.turn=1-S.turn;deal()},again(){D.start()},
+quit(){if(!armed){armed=true;return}S.st='set'}
+};
+function judge(ok){const u=S.u;S.ok=ok;S.u=u;if(opp().v>0){S.left=S.timer;S.vg=null;S.st='veto'}else reveal()}
+function go(k,d={}){if(k!=='quit')armed=false;D[k](d);if(k==='quit'&&S.st==='set')armed=false;render()}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b&&!b.disabled)go(b.dataset.do,b.dataset)});
+app.addEventListener('input',e=>{const t=e.target;if(t.id==='own'){S.own=t.value;document.getElementById('cnt').textContent=count();app.querySelector('[data-do=start]').disabled=pool().length<S.goal*3}else if(t.id==='n0'||t.id==='n1')S.names[+t.id[1]]=t.value;store(KEY,S)});
+let wl=null;const wake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch(e){}};
+app.addEventListener('click',()=>{if(S.st!=='set')wake()});
+const boot=d=>{const o=d&&d.st?d:load(KEY);seen=load(SEEN)||[];if(o&&o.st)S=Object.assign(fresh(),o);render()};
+const h=window.claude?.hot;h?.snapshot?.(()=>S);if(h?.ready)h.ready(boot);else boot(h?.data);
+}
+</script></body></html>
