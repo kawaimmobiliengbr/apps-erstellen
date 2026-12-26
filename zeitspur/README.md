@@ -33,3 +33,6 @@ Im [Dashboard](https://developer.spotify.com/dashboard) eine App anlegen (Web AP
 Spotifys Entwicklerregeln schließen Spiele aus, der Zugang kann also gesperrt werden. Dann bleiben die Hörproben.
 
 Schriften Bowlby One und Figtree: SIL Open Font License 1.1. Kein Bezug zu Spotify, Deezer oder Apple.
+
+Bei jeder Änderung an einer `.js`- oder `.css`-Datei die Zahl hinter `?v=` in `index.html` und `handy.html` erhöhen.
+Sonst mischt der Browser neue Seiten mit alten, zwischengespeicherten Dateien.

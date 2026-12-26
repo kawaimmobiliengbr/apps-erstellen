@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zeitspur Handy">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="schriften.css">
+<link rel="stylesheet" href="schriften.css?v=3">
 <style>
 :root{color-scheme:dark;--plum:#2d1033;--a:#ff8a3d;--b:#35c4cf;--paper:#fffaf0;--pink:#e5266e;--ink:#2d1033}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
@@ -58,7 +58,7 @@ input{font:700 22px/1.2 Figtree,system-ui,sans-serif;width:7.5em;min-height:56px
   <section class="mitte" id="leer">
     <h1 id="leerT">Scanne den Code auf dem Tablet</h1>
     <p id="leerP">Öffne die Kamera deines Handys und halte sie auf den QR-Code in der Mitte des Spielbretts.</p>
-    <form id="form"><label for="eingabe" id="formT">Oder den Code vom Tablet eintippen</label><input id="eingabe" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="go">Verbinden</button></form>
+    <form id="form"><label for="eingabe" id="formT">Oder den Code vom Tablet eintippen</label><input id="eingabe" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="go">Verbinden</button></form>
   </section>
   <p class="hinweis" id="hinweis" role="alert" hidden></p>
   <button class="spot" id="an" hidden>Ganze Songs mit Spotify Premium</button>
@@ -67,13 +67,13 @@ input{font:700 22px/1.2 Figtree,system-ui,sans-serif;width:7.5em;min-height:56px
   <div class="unten"><button class="leise" id="ab" hidden>Spotify abmelden</button><button class="leise" id="tab" hidden>Anderes Tablet</button></div>
 </main>
 <audio id="ton" preload="auto" playsinline></audio>
-<script src="songs.js"></script>
-<script src="hoerproben.js"></script>
-<script src="config.js"></script>
-<script src="vendor/supabase.js"></script>
-<script src="verbindung.js"></script>
-<script src="hoerprobe.js"></script>
-<script src="spotify.js"></script>
+<script src="songs.js?v=3"></script>
+<script src="hoerproben.js?v=3"></script>
+<script src="config.js?v=3"></script>
+<script src="vendor/supabase.js?v=3"></script>
+<script src="verbindung.js?v=3"></script>
+<script src="hoerprobe.js?v=3"></script>
+<script src="spotify.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id), ton = $('ton');
@@ -198,7 +198,7 @@ function start() {
 }
 $('form').onsubmit = e => {
   e.preventDefault();
-  const r = $('eingabe').value.trim().toUpperCase();
+  const r = $('eingabe').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!Verbindung.lies('#' + r)) { hinweis = 'Dieser Code stimmt nicht. Er hat fünf Zeichen und steht auf dem Tablet neben der Schallplatte. 0, 1, I und O kommen nicht vor.'; return zeig(); }
   hinweis = ''; code = ''; $('eingabe').value = ''; $('eingabe').blur(); history.replaceState(null, '', '#' + r); start();
 };
