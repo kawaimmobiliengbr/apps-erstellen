@@ -1,6 +1,6 @@
 // Offline-Betrieb. An Silvester um 0 Uhr ist das Handynetz oft überlastet, deshalb kommt alles zuerst aus dem Speicher
 // und wird im Hintergrund erneuert. Andere Apps unter derselben Adresse haben eigene Speicher, die hier nicht angefasst werden.
-const CACHE = "zuendplan-v3", BILDER = "zuendplan-bilder";
+const CACHE = "zuendplan-v4", BILDER = "zuendplan-bilder";
 const DATEIEN = ["./", "index.html", "styles.css", "katalog.js", "videos.js", "neu.js", "plan.js", "himmel.js", "app.js", "manifest.webmanifest", "fonts/big-shoulders.woff2", "fonts/instrument-sans.woff2", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 // Alles oder nichts: Fehlt eine Datei, bleibt die alte vollständige Version aktiv
 async function fuellen() {
