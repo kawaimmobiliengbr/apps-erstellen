@@ -748,10 +748,20 @@ function erneuern() {
   // höchstens einmal pro Minute, falls der Server kurz abwechselnd alte und neue Dateien schickt
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
+// Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
+const FASSUNG = 5; // gleiche Zahl wie in sw.js
+async function nachsehen() {
+  try {
+    const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
+    if (r.waiting) r.waiting.postMessage("los");
+    else if (!r.installing && r.active && r.active.state === "activated" && (await caches.keys()).some(k => Number((/^zuendplan-v(\d+)$/.exec(k) || [])[1]) > FASSUNG)) erneuern();
+  } catch (_) {}
+}
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  for (const s of [3, 8, 13, 20, 60]) setTimeout(nachsehen, s * 1000);
   navigator.serviceWorker.addEventListener("message", e => { if (e.data === "neu") erneuern(); });
   navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => {
     if (r.active) r.active.postMessage("pruefen");
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => {}); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { r.update().catch(() => {}); setTimeout(nachsehen, 8000); } });
   }).catch(() => {});
 }
