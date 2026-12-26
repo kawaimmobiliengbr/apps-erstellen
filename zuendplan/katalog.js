@@ -1,7 +1,7 @@
 // Produktliste. Quellen (abgerufen am 23.12.2026): Herstellerseiten weco.de, comet-feuerwerk.de, nico-europe.com,
 // Produktseiten von aldi-sued.de und lidl.de, Angebotsseite kaufland.de, Prospekt-Übersichten auf drohnen.de,
 // thomas-philipps.de, kaufda.de, talfeuerwerk.de, nord-feuerwerk.de, neumann-feuerwerk-mv.de, feuerwerksvitrine.de,
-// pyro-depot.de und feuerwerk-outlet.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
+// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
 // Bilder werden nicht kopiert, sondern direkt beim Hersteller oder Händler geladen.
 "use strict";
 (() => {
@@ -10,6 +10,7 @@
     T: "https://talfeuerwerk.de/wp-content/uploads/", D: "https://www.nord-feuerwerk.de/media/",
     V: "https://www.feuerwerksvitrine.de/imagetypes/shop-sm-xp/", N: "https://enno.nico-europe.com/media/", L: "https://www.lidl.de/assets/",
     A: "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/",
+    J: "https://jorge.pl/content/product/", P: "https://pyrotechnik-brunner.de/files/merconisfiles/themes/theme10/productImages/",
   };
   const TYP = { ba: "batterie", ve: "verbund", ra: "rakete", si: "singleshot", bo: "boeller", fo: "fontaene", ro: "roemisch", so: "sortiment", sn: "sonstiges" };
   // Name | Marke | Typ | Stück je Packung | Schuss je Stück | Brenndauer s je Stück | Kaliber mm | Höhe m | NEM g je Packung | Preis € | Händler | Farben | Bild | Zusatz (rN = N Raketen enthalten)
@@ -464,6 +465,7 @@ Orchid|Argento|ba|1|13||30|||19.50|Fachhandel|ov|
 Primavera|Argento|ba|1|13|25|30||260|17.99|Fachhandel|r|Vimg_5611_2.jpg
 Scorpio|Argento|ba|1|13|21|30|||19.50|Fachhandel|wk|
 Seta|Argento|ba|1|10|||||7.99|Fachhandel|or|Vimg_6699_1.jpg
+Splendor|Argento|ba|1|36|43|25|35|497|29.95|Fachhandel|bvrogw|P1431_splendor-feuerwerksbatterie-funke-argento-feuerwerk-ac25-36-3.jpg
 Thalia|Argento|ba|1|25||30|||31.99|Fachhandel|obgr|D33/82/0f/1776435434/Argento%20Thaila%20-1100x1100.png
 Tropica|Argento|ba|1|25||30||500|34.99|Fachhandel||Vimg_8749_1.jpg
 Urania|Argento|ba|1|13|21|30||287|19.50|Fachhandel||
@@ -601,6 +603,7 @@ Vortex 3|Riakeo|ba|1|25||30||||Fachhandel|bro|
 Vortex 4|Riakeo|ba|1|25||||||Fachhandel|obg|
 Vortex 5|Riakeo|ba|1|21||30||420||Fachhandel||
 Majestic Sparks|Riakeo|fo|1|||||||Fachhandel|o|
+Legends of China 2|Jorge|ba|1|25|40|30||378|32.99|Fachhandel|orgb|JJW510_Legend_of_China_2_symulacja_26.png
 `;
   const num = s => (s === undefined || s === "" ? null : Number(s));
   const slug = s => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

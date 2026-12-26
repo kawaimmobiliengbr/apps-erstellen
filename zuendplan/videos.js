@@ -87,6 +87,7 @@ argento-pyroshow-1000-c-cimelia zKGXtBSVWAc
 argento-pyroshow-2000-b-sacramentum _6wHtdhbf_4
 argento-red-thunder 9pHWOb7DQO0
 argento-scorpio VT9kbsEl_Eg
+argento-splendor VdN_M1EaUyo
 argento-seta 0wJ4ImvIV5g
 argento-shellrockets-34-mm 7NV86FlGzpw
 argento-shellrockets-38-mm FWiBOLTPydQ
@@ -167,6 +168,7 @@ srpyro-virtual-world utPcGTnYSxo
 srpyro-willow-box u8JXqEcmo7c
 weco-beast T7XMQVWoLtQ
 weco-big-hero AXQpYSDIdC4
+jorge-legends-of-china-2 K-pQ43215ms
 weco-cabaret OZUp7YyJl7E
 weco-celtic-nights d_bKDjapVBw
 weco-cyborg c6T7t2wm9hA
