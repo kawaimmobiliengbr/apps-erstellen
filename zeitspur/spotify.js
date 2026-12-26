@@ -21,6 +21,7 @@ window.Spot = (() => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.error || 'Anmeldung'), { status: r.status });
     const alt = lies(LAGER) || {};
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     setz(LAGER, { zugang: d.access_token, neu: d.refresh_token || alt.neu, bis: Date.now() + (d.expires_in - 120) * 1000 });
     return d.access_token;
   }
@@ -36,6 +37,7 @@ window.Spot = (() => {
     try { await hol({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: zurueck(), code_verifier: w.v }); return ''; } catch (e) { return 'Die Spotify-Anmeldung hat nicht geklappt.'; }
   }
   const allein = f => navigator.locks ? navigator.locks.request('zeitspur-spotify', f) : f();
+  const abgelaufen = () => { const t = lies(LAGER); if (t) setz(LAGER, { ...t, bis: 0 }); };
   const zugang = neu => allein(async () => {
     const t = lies(LAGER); if (!t) throw new Error('abgemeldet');
     if (t.bis > Date.now() && t.zugang !== neu) return t.zugang;
@@ -51,7 +53,7 @@ window.Spot = (() => {
     }
   }
 
-  let player = null, geraet = '', start = null, lied = '', aktiv = false, soll = '', frueher = new Set(), z = { laeuft: false, fertig: false, pos: 0, dauer: 0, um: 0 }, beiStand = () => {}, beiAus = () => {};
+  let player = null, geraet = '', start = null, zweiter = false, lied = '', aktiv = false, soll = '', frueher = new Set(), z = { laeuft: false, fertig: false, pos: 0, dauer: 0, um: 0 }, beiStand = () => {}, beiAus = () => {};
   const jetzt = () => Math.min(z.dauer, z.pos + (z.laeuft ? Date.now() - z.um : 0));
   function stand(s) {
     if (!s) { z.laeuft = false; return beiStand(); }
@@ -68,23 +70,30 @@ window.Spot = (() => {
   // Baut den Player auf. Erfüllt sich, sobald er bereit ist.
   function vorbereiten() {
     return start = start || new Promise((ok, nein) => {
-      const uhr = setTimeout(() => scheitern('Der Spotify-Player startet auf diesem Handy nicht.'), 15000);
-      const scheitern = t => { clearTimeout(uhr); start = null; geraet = ''; if (player) player.disconnect(); player = null; nein(new Error(t)); beiAus(t); };
+      const NICHT = 'Der Spotify-Player startet auf diesem Handy nicht.', WEGG = 'Spotify ist gerade nicht erreichbar.';
+      const uhr = setTimeout(() => scheitern(NICHT), 15000);
+      // dauerhaft: auf dieser Seite nicht nochmal versuchen. Sonst kommt beim nächsten Song wieder Spotify dran.
+      const scheitern = (t, dauerhaft) => { clearTimeout(uhr); start = null; geraet = ''; if (player) player.disconnect(); player = null; nein(new Error(t)); beiAus(t, !!dauerhaft); };
+      const NEU = 'Bitte neu bei Spotify anmelden.';
       const bau = () => {
-        player = new Spotify.Player({ name: 'Zeitspur', volume: 1, getOAuthToken: cb => zugang().then(cb, () => scheitern('Bitte neu bei Spotify anmelden.')) });
-        player.addListener('ready', d => { clearTimeout(uhr); geraet = d.device_id; ok(); });
+        player = new Spotify.Player({ name: 'Zeitspur', volume: 1, getOAuthToken: cb => zugang().then(cb, () => scheitern(angemeldet() ? WEGG : NEU)) });
+        player.addListener('ready', d => { clearTimeout(uhr); geraet = d.device_id; zweiter = false; ok(); });
         player.addListener('not_ready', () => { z.laeuft = false; beiStand(); });
         player.addListener('player_state_changed', stand);
         player.addListener('autoplay_failed', () => { z.laeuft = false; beiStand(); });
-        player.addListener('initialization_error', () => scheitern('Der Spotify-Player startet auf diesem Handy nicht.'));
-        player.addListener('authentication_error', () => { setz(LAGER, null); scheitern('Bitte neu bei Spotify anmelden.'); });
-        player.addListener('account_error', () => scheitern('Dieses Spotify-Konto hat kein passendes Premium.'));
+        player.addListener('initialization_error', () => scheitern(NICHT, true));
+        player.addListener('authentication_error', () => {
+          // Erst mit frischem Zugang nochmal versuchen, die Anmeldung nur im Notfall verwerfen.
+          if (!zweiter) { zweiter = true; abgelaufen(); player.disconnect(); return bau(); }
+          zweiter = false; setz(LAGER, null); scheitern(NEU);
+        });
+        player.addListener('account_error', () => scheitern('Dieses Spotify-Konto hat kein passendes Premium.', true));
         player.connect();
       };
       if (window.Spotify) return bau();
       window.onSpotifyWebPlaybackSDKReady = bau;
       const el = document.createElement('script'); el.src = 'https://sdk.scdn.co/spotify-player.js';
-      el.onerror = () => { el.remove(); scheitern('Spotify ist gerade nicht erreichbar.'); };
+      el.onerror = () => { el.remove(); scheitern(WEGG); };
       document.head.append(el);
     });
   }
@@ -99,7 +108,15 @@ window.Spot = (() => {
     melde(a, b) { beiStand = a; beiAus = b; },
     get laeuft() { return z.laeuft; }, get fertig() { return z.fertig; }, get zeit() { return jetzt(); }, get dauer() { return z.dauer; },
     wecken() { if (player && player.activateElement) player.activateElement(); }, // muss direkt im Tippen passieren
-    async spiele(id) { if (soll && soll !== id) frueher.add(soll); frueher.delete(id); soll = id; aktiv = true; lied = ''; z = { laeuft: false, fertig: false, pos: 0, dauer: 0, um: 0 }; await api('me/player/play?device_id=' + geraet, { method: 'PUT', body: JSON.stringify({ uris: ['spotify:track:' + id] }) }); },
+    async spiele(id) { if (soll && soll !== id) frueher.add(soll); frueher.delete(id); soll = id; aktiv = true; lied = ''; z = { laeuft: false, fertig: false, pos: 0, dauer: 0, um: 0 }; 
+      const los = () => api('me/player/play?device_id=' + geraet, { method: 'PUT', body: JSON.stringify({ uris: ['spotify:track:' + id] }) });
+      try { await los(); } catch (e) {
+        if (e.status !== 404) throw e;
+        // Das Handy lag im Hintergrund und Spotify kennt den Player nicht mehr: neu aufbauen.
+        if (player) player.disconnect(); player = null; start = null;
+        await vorbereiten(); if (soll === id && aktiv) await los();
+      }
+    },
     weiter() { return player && player.resume(); },
     stopp() { if (player && z.laeuft) { z = { ...z, pos: jetzt(), laeuft: false }; player.pause(); } },
     leeren() { this.stopp(); aktiv = false; z = { laeuft: false, fertig: false, pos: 0, dauer: 0, um: 0 }; },

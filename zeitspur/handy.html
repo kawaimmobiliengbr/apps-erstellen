@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2d1033">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zeitspur Handy">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="schriften.css">
 <style>
@@ -18,7 +21,7 @@ h1{font-size:28px;text-wrap:balance}p{margin:0;max-width:32ch}
 button,.knopf{font:700 18px/1.2 Figtree,system-ui,sans-serif;min-height:56px;border-radius:14px;border:0;padding:14px 22px;cursor:pointer;touch-action:manipulation;background:#5b2f63;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 button.go,.knopf.go{background:var(--pink)}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
-.platte{position:relative;width:min(74vw,42dvh,330px);aspect-ratio:1}
+.platte{position:relative;width:min(74vw,38dvh,330px);aspect-ratio:1}
 .platte svg{width:100%;height:100%;display:block}.platte .dreh{transform-origin:50% 50%;animation:s 4s linear infinite paused}.an .dreh{animation-play-state:running}
 @keyframes s{to{transform:rotate(1turn)}}
 .ring{transition:stroke-dashoffset .25s linear}
@@ -28,7 +31,9 @@ button.go,.knopf.go{background:var(--pink)}button:disabled{opacity:.5;cursor:def
 .karte{width:min(78vw,300px);background:var(--paper);color:var(--ink);border-radius:18px;overflow:hidden;padding-bottom:20px}
 .karte i{display:block;height:34px;background:linear-gradient(90deg,var(--b) 50%,var(--a) 50%)}
 .karte .y{font-size:64px;padding:16px 16px 6px}.karte p{margin:auto;padding:0 16px;overflow-wrap:anywhere}.karte b{font-weight:800;font-size:20px}
-.hinweis{color:#ffd9b8;font-weight:700}.spot{background:var(--b);color:var(--ink)}.leise{background:none;min-height:44px;padding:6px 12px;font-size:15px;color:#e2cfe6;text-decoration:underline}
+.hinweis{color:#ffd9b8;font-weight:700}.spot{background:var(--b);color:var(--ink)}.unten{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}.leise{background:none;min-height:44px;padding:6px 12px;font-size:15px;color:#e2cfe6;text-decoration:underline}
+form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}form label{flex-basis:100%;font-weight:700}
+input{font:700 22px/1.2 Figtree,system-ui,sans-serif;width:7.5em;min-height:56px;border:0;border-radius:14px;padding:10px 14px;text-align:center;letter-spacing:.12em;text-transform:uppercase;background:var(--paper);color:var(--ink)}
 .stand{font-size:15px;color:#e2cfe6}
 @media (orientation:landscape) and (max-height:520px){main{gap:10px;padding-block:12px}#spieler,#auf{flex-direction:row;flex-wrap:wrap;gap:12px 28px}.platte{width:min(48dvh,240px)}#titel{max-width:9em}.taste{width:84px;height:84px}.karte .y{font-size:46px;padding-top:10px}.karte i{height:20px}.stand{max-width:none}}
 [hidden]{display:none!important}
@@ -53,11 +58,13 @@ button.go,.knopf.go{background:var(--pink)}button:disabled{opacity:.5;cursor:def
   <section class="mitte" id="leer">
     <h1 id="leerT">Scanne den Code auf dem Tablet</h1>
     <p id="leerP">Öffne die Kamera deines Handys und halte sie auf den QR-Code in der Mitte des Spielbretts.</p>
+    <form id="form"><label for="eingabe" id="formT">Oder den Code vom Tablet eintippen</label><input id="eingabe" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="go">Verbinden</button></form>
   </section>
   <p class="hinweis" id="hinweis" role="alert" hidden></p>
   <button class="spot" id="an" hidden>Ganze Songs mit Spotify Premium</button>
+  <p class="stand" id="tipp" hidden></p>
   <p class="stand" id="stand" role="status"></p>
-  <button class="leise" id="ab" hidden>Spotify abmelden</button>
+  <div class="unten"><button class="leise" id="ab" hidden>Spotify abmelden</button><button class="leise" id="tab" hidden>Anderes Tablet</button></div>
 </main>
 <audio id="ton" preload="auto" playsinline></audio>
 <script src="songs.js"></script>
@@ -72,6 +79,10 @@ button.go,.knopf.go{background:var(--pink)}button:disabled{opacity:.5;cursor:def
 const $ = id => document.getElementById(id), ton = $('ton');
 const PLAY = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>';
+// Als App auf dem Home-Bildschirm? Dort bleibt die Anmeldung sicher erhalten.
+const APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+$('tipp').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Damit du angemeldet bleibst: Tippe auf Teilen, dann „Zum Home-Bildschirm“, und starte Zeitspur ab jetzt von dort.' : 'Du bleibst angemeldet. Öffne dafür immer denselben Browser.';
+const LETZT = 'zeitspur-tablet', letztes = r => { try { if (r) localStorage.setItem(LETZT, r); return localStorage.getItem(LETZT) || ''; } catch (e) { return ''; } };
 let raum = '', code = '', song = null, lage = 'leer', quelle = 'probe', spId = '', ka = null, netz = { an: false }, offen = null, tauschbar = true, hinweis = '';
 
 // Sperrbildschirm und Kontrollzentrum zeigen diesen Text statt des Songs.
@@ -99,11 +110,14 @@ function zeig() {
   $('tausch').hidden = !(lage === 'keine' && netz.tablet && tauschbar);
   $('weiter').textContent = laeuft ? 'Pause' : probe ? 'Hörprobe abspielen' : 'Song abspielen'; $('weiter').disabled = lage !== 'bereit';
   if (offen) { $('jahr').textContent = offen.y; $('lied').textContent = offen.t; $('wer').textContent = offen.a; $('ganz').hidden = !probe || !/^https:\/\/open\.spotify\.com\//.test(offen.l); $('ganz').href = $('ganz').hidden ? '#' : offen.l; }
-  if (lage === 'pause') { $('leerT').textContent = 'Gleich geht es los'; $('leerP').textContent = 'Startet auf dem Tablet eine Runde, dann kommt der Song von selbst.'; }
+  if (lage === 'pause') { $('leerT').textContent = netz.tablet ? 'Gleich geht es los' : 'Warte auf das Tablet'; $('leerP').textContent = netz.tablet ? 'Startet auf dem Tablet eine Runde, dann kommt der Song von selbst.' : 'Öffne Zeitspur auf dem Tablet und startet eine Runde. Dein Handy verbindet sich dann von selbst.'; $('formT').textContent = 'Anderes Tablet? Code eintippen'; }
+  $('form').hidden = lage === 'pause' && !!netz.tablet;
   $('hinweis').textContent = hinweis; $('hinweis').hidden = !hinweis;
   $('an').hidden = !Spot.moeglich || Spot.angemeldet() || lage === 'leer';
+  $('tipp').hidden = $('an').hidden || APP;
+  $('tab').hidden = !APP || lage === 'leer';
   $('ab').hidden = !Spot.moeglich || !Spot.angemeldet();
-  $('stand').textContent = lage === 'leer' ? '' : netz.tablet ? 'Mit dem Tablet verbunden. Neue Songs kommen von selbst.' : lage === 'keine' ? 'Tippt auf dem Tablet auf „Song tauschen“.' : 'Nicht mit dem Tablet verbunden. Scanne jeden neuen Song.';
+  $('stand').textContent = lage === 'leer' || lage === 'pause' && !netz.tablet ? '' : netz.tablet ? 'Mit dem Tablet verbunden. Neue Songs kommen von selbst.' : lage === 'keine' ? 'Tippt auf dem Tablet auf „Song tauschen“.' : APP ? 'Keine Verbindung zum Tablet. Öffne dort Zeitspur, dann geht es von selbst weiter.' : 'Nicht mit dem Tablet verbunden. Scanne jeden neuen Song.';
 }
 function still() { ton.pause(); Spot.leeren(); }
 async function lade(k, ohneSpotify) {
@@ -152,28 +166,42 @@ $('nochmal').onclick = () => lade(code);
 $('tausch').onclick = () => sag({ k: 'tauschen', c: code });
 $('an').onclick = () => Spot.anmelden();
 $('ab').onclick = () => { still(); Spot.abmelden(); hinweis = ''; if (code) lade(code); zeig(); };
+$('tab').onclick = () => {
+  still(); if (ka) ka.zu(); ka = null; raum = code = hinweis = ''; offen = null; netz = { an: false }; lage = 'leer';
+  try { localStorage.removeItem(LETZT); } catch (e) {}
+  $('leerT').textContent = 'Mit einem Tablet verbinden'; $('leerP').textContent = 'Starte Zeitspur auf dem Tablet. Der Code steht dort neben der Schallplatte.'; $('formT').textContent = 'Code vom Tablet eintippen';
+  history.replaceState(null, '', location.pathname); zeig(); $('eingabe').focus();
+};
 let zuletzt = false;
 function wechsel() { zeig(); ring(); if (T.laeuft !== zuletzt) { zuletzt = T.laeuft; sag({ k: 'spielt', an: zuletzt }); } }
 for (const e of ['play', 'pause', 'ended']) ton.addEventListener(e, wechsel);
 ton.addEventListener('timeupdate', ring);
 ton.addEventListener('error', () => { if (ton.getAttribute('src') && lage === 'bereit') { lage = navigator.onLine ? 'keine' : 'netz'; zeig(); } });
-Spot.melde(wechsel, grund => { spotAus = true; hinweis = grund + ' Es kommt die Hörprobe.'; if (code && quelle === 'spotify' && lage === 'bereit') lade(code); zeig(); });
+Spot.melde(wechsel, (grund, dauerhaft) => { spotAus = dauerhaft; hinweis = grund + ' Es kommt die Hörprobe.'; if (code && quelle === 'spotify' && lage === 'bereit') lade(code); zeig(); });
 setInterval(() => { if (T.sp && T.laeuft) ring(); }, 500);
 
 function nachricht(m) {
   if (m.k === 'an') return sag({ k: 'hallo' });
-  if (m.k === 'pause') { code = ''; offen = null; lage = 'pause'; still(); return zeig(); }
+  if (m.k === 'pause') { code = ''; hinweis = ''; offen = null; lage = 'pause'; still(); return zeig(); }
   if (m.k !== 'song' && m.k !== 'auf') return;
   tauschbar = m.k === 'song' && !!m.tausch;
   if (m.c !== code) { lade(m.c); history.replaceState(null, '', '#' + raum + '-' + m.c); }
   offen = m.k === 'auf' ? m.s : null; zeig(); sag({ k: 'spielt', an: T.laeuft });
 }
 function start() {
-  const h = Verbindung.lies(location.hash);
+  const h = Verbindung.lies(location.hash) || Verbindung.lies('#' + letztes());
   if (!h) return zeig();
+  letztes(h.raum);
   if (h.raum !== raum) { raum = h.raum; if (ka) ka.zu(); ka = Verbindung.kanal(raum, 'handy', nachricht, s => { netz = s; zeig(); }); }
-  if (h.kennung !== code) lade(h.kennung);
+  // Als App oder ohne frischen Scan: den aktuellen Song schickt das Tablet.
+  if (APP || !h.kennung) { if (!code) { lage = 'pause'; zeig(); } } else if (h.kennung !== code) lade(h.kennung);
 }
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const r = $('eingabe').value.trim().toUpperCase();
+  if (!Verbindung.lies('#' + r)) { hinweis = 'Dieser Code stimmt nicht. Er hat fünf Zeichen und steht auf dem Tablet neben der Schallplatte. 0, 1, I und O kommen nicht vor.'; return zeig(); }
+  hinweis = ''; code = ''; $('eingabe').value = ''; $('eingabe').blur(); history.replaceState(null, '', '#' + r); start();
+};
 addEventListener('hashchange', start);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sag({ k: 'hallo' }); });
 Spot.rueckkehr().then(t => { hinweis = t; start(); });
