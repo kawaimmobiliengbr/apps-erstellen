@@ -87,6 +87,7 @@ argento-pyroshow-1000-c-cimelia zKGXtBSVWAc
 argento-pyroshow-2000-b-sacramentum _6wHtdhbf_4
 argento-red-thunder 9pHWOb7DQO0
 argento-scorpio VT9kbsEl_Eg
+albert-tropic-thunder QAPEXBkvOwU
 argento-splendor VdN_M1EaUyo
 argento-seta 0wJ4ImvIV5g
 argento-shellrockets-34-mm 7NV86FlGzpw
@@ -168,6 +169,10 @@ srpyro-virtual-world utPcGTnYSxo
 srpyro-willow-box u8JXqEcmo7c
 weco-beast T7XMQVWoLtQ
 weco-big-hero AXQpYSDIdC4
+feuerwerk-depot-nord-knister-fister GU0OC_itTeg
+iskra-napad HRSzzxqz2DE
+riakeo-imperio D76WrCPd9sI
+riakeo-velion pGGNSdLpY_Q
 jorge-legends-of-china-2 K-pQ43215ms
 weco-cabaret OZUp7YyJl7E
 weco-celtic-nights d_bKDjapVBw
@@ -180,6 +185,7 @@ weco-fiesta-mexicana QQkqIGHZvdY
 weco-figaro dlA7sFyvQYM
 weco-firestarter JfHC9nmBUQw
 weco-gold-stars LHAxyIy8iRE
+weco-gold-dust o7NB3amrbfU
 weco-goldraketen _te5idYMpsE
 weco-heartbeat t-JSxB-DYO8
 weco-heavy-metal-reloaded K4LjNY_Bw2Q

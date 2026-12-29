@@ -1,7 +1,7 @@
 // Produktliste. Quellen (abgerufen am 23.12.2026): Herstellerseiten weco.de, comet-feuerwerk.de, nico-europe.com,
 // Produktseiten von aldi-sued.de und lidl.de, Angebotsseite kaufland.de, Prospekt-Übersichten auf drohnen.de,
 // thomas-philipps.de, kaufda.de, talfeuerwerk.de, nord-feuerwerk.de, neumann-feuerwerk-mv.de, feuerwerksvitrine.de,
-// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
+// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com und tmccraft.com. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
 // Bilder werden nicht kopiert, sondern direkt beim Hersteller oder Händler geladen.
 "use strict";
 (() => {
@@ -11,6 +11,7 @@
     V: "https://www.feuerwerksvitrine.de/imagetypes/shop-sm-xp/", N: "https://enno.nico-europe.com/media/", L: "https://www.lidl.de/assets/",
     A: "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/",
     J: "https://jorge.pl/content/product/", P: "https://pyrotechnik-brunner.de/files/merconisfiles/themes/theme10/productImages/",
+    F: "https://funke-store.com/wp-content/uploads/", M: "https://www.tmccraft.com/wp-content/uploads/",
   };
   const TYP = { ba: "batterie", ve: "verbund", ra: "rakete", si: "singleshot", bo: "boeller", fo: "fontaene", ro: "roemisch", so: "sortiment", sn: "sonstiges" };
   // Name | Marke | Typ | Stück je Packung | Schuss je Stück | Brenndauer s je Stück | Kaliber mm | Höhe m | NEM g je Packung | Preis € | Händler | Farben | Bild | Zusatz (rN = N Raketen enthalten)
@@ -69,6 +70,7 @@ Laser (Brillant-Fontänen)|WECO|fo|1||70||||3.99|Lidl||
 Snap & Sparkle|Nico|so|90||||||4.99|Lidl||
 Kracherinferno|WECO|bo|150||||||4.99|Lidl||
 Yin / Yang (Fontänen)|WECO|fo|1||45||||4.99|Lidl|rgb|
+Gold Dust|WECO|ba|1|16|20|18|||5.55|Lidl|o|M2026/12/Gold-Dust.webp
 Flashback|WECO|ba|1|100|||||5.99|Lidl|k|
 Premium-Vulkan (Silberberg, Einhornpups u. a.)|WECO|fo|1||50||6||6.99|Lidl|wo|W2023/05/4258-2.png
 Leuchtspektakel|WECO|so|9||||||6.99|Lidl||
@@ -269,6 +271,7 @@ Flower Power|WECO|ra|30|||||||||W2023/05/293550.png
 Chronos (Kugelbomben und Raketen)|WECO|ra|12|||||||||W2023/05/2956.png
 Flash Point|WECO|ra|16|||||||||
 Sky Bombs|WECO|si|5|1||||||||W2023/05/2914.png
+Tropic Thunder|Albert|ba|1|32|46|30|35|495|33.33|Thomas Philipps|obvwk|F2026/12/ACM32-1-Tropic-Thunder-scaled.jpg
 Double Thunder|WECO|si|10|1|||||5.99|Thomas Philipps|w|W2023/05/1938_einzeln.png
 Corsair (Kracher)|WECO|bo|100|||||||||W2023/05/1313.png
 Böller Pack (Kanonenschläge)|WECO|bo|8|||||||||W2023/07/1527-1.png
@@ -558,6 +561,7 @@ Amigo|SRPyro|ba|1|25|20|30|||33.33|Fachhandel||D8f/2c/79/1764012206/amigo-remove
 Eso|SRPyro|ba|1|21|25|25||231|17.99|Fachhandel||
 Freak Out|SRPyro|ba|1|36|||||29.99|Fachhandel|o|D6a/d8/2c/1758976487/SR%20Pyro%20Freak%20Out%20CLE4247.webp
 Soldier|SRPyro|ba|1|32|||||24.99|Fachhandel|bwr|Da8/e4/d0/1755255404/SR%20Pyro%20Soldier%20Batteriefeuerwerk.png
+Thunder Titan (Salutbatterie)|SRPyro|ba|1||20|20|||||w|
 Thunder Titan 16 Schuss|SRPyro|ba|1|16|||||4.99|Fachhandel|w|D7b/ca/d3/1795444567/SR%20Pyro%20Thunder%20Titan%2016%20Schuss%20Batteriefeuerwerk.webp
 Thunder Titan 25 Schuss|SRPyro|ba|1|25|||||29.99|Fachhandel|w|D6a/7b/39/1795445041/SR%20Pyro%20Thunder%20Titan%2025%20Schuss%20CLE4207_%281%29.webp
 Thunder Titan Single Shots|SRPyro|si|50|1|||||24.95|Fachhandel|w|Dfb/2e/bc/1795445496/SR%20Pyro%20Thunder%20Titan%20Single%20Shot%20Bulkpack.webp
@@ -604,6 +608,10 @@ Vortex 4|Riakeo|ba|1|25||||||Fachhandel|obg|
 Vortex 5|Riakeo|ba|1|21||30||420||Fachhandel||
 Majestic Sparks|Riakeo|fo|1|||||||Fachhandel|o|
 Legends of China 2|Jorge|ba|1|25|40|30||378|32.99|Fachhandel|orgb|JJW510_Legend_of_China_2_symulacja_26.png
+Knister Fister|Feuerwerk Depot Nord|ba|1|36|25|25||500|29.99|Fachhandel|k|Dea/3e/ac/1719481802/kinsterfister-removebg-preview.png
+Napad|Iskra|ve|1|56|34|25||990|72.95|Fachhandel||T2024/02/Iskra-Napad.jpg
+Imperio|Riakeo|ba|1|20|30|30||420|30.95|Fachhandel|or|T2026/10/Riakeo-Imperio.jpg
+Velion|Riakeo|ve|1|100|60|25|40|1336|104.95|Fachhandel|o|T2026/10/Riakeo-Velion.jpg
 `;
   const num = s => (s === undefined || s === "" ? null : Number(s));
   const slug = s => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
