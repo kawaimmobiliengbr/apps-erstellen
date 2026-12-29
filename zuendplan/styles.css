@@ -32,7 +32,7 @@ a { color: var(--natrium); }
 .bis { margin-left: auto; font-size: 14px; color: var(--leise); text-align: right; font-variant-numeric: tabular-nums; }
 .rund { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; flex: none; }
 .rund:hover { background: var(--flaeche2); }
-main { padding: 18px 14px 24px; max-width: 1180px; margin: 0 auto; }
+main { overflow-x: clip; padding: 18px 14px 24px; max-width: 1180px; margin: 0 auto; }
 .tabs { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--flaeche); border-top: 1px solid var(--linie); padding: 6px 6px calc(6px + var(--sb)); }
 .tabs button { border: 0; background: transparent; color: var(--leise); display: grid; justify-items: center; gap: 2px; padding: 7px 2px; border-radius: 12px; font-size: 13px; font-weight: 600; }
 .tabs button[aria-current] { color: var(--natrium); }
@@ -126,7 +126,12 @@ button.info { color: inherit; font: inherit; }
 .punkt.mit::before { content: ""; position: absolute; left: -18px; top: -18px; height: 42px; width: 12px; border: 2px solid var(--linie); border-top: 0; border-right: 0; border-radius: 0 0 0 8px; }
 .punkt.jetzt { box-shadow: inset 0 0 0 2px var(--natrium); }
 .punkt.zieht { position: relative; z-index: 5; outline: 2px solid var(--natrium); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
-.punkt.davor { box-shadow: 0 -5px 0 -1px var(--natrium); } .punkt.danach { box-shadow: 0 5px 0 -1px var(--natrium); }
+.punkt.hinein { outline: 3px solid var(--natrium); outline-offset: 1px; background: var(--flaeche2); }
+.ziellinie { position: absolute; z-index: 6; height: 4px; border-radius: 2px; background: var(--natrium); pointer-events: none; }
+.wohin { position: absolute; right: 8px; top: -13px; max-width: calc(100% - 60px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--natrium); color: #17130a; font-size: 13.5px; font-weight: 700; line-height: 1; padding: 6px 10px; border-radius: 99px; pointer-events: none; }
+.leerplatz { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px dashed var(--linie); border-radius: 13px; padding: 7px 12px; color: var(--leise); font-size: 14.5px; }
+.leerplatz .textknopf { margin: 0; flex: none; }
+.ziehtipp { margin: 12px 2px 4px; }
 .punkt .griff { border: 0; background: none; color: var(--leise); width: 40px; height: 48px; display: grid; place-items: center; touch-action: none; cursor: grab; flex: none; margin-right: -8px; }
 .punkt .zeit { width: 52px; flex: none; font: 800 22px/1 var(--kopf); font-variant-numeric: tabular-nums; }
 .punkt .zeit small { display: block; font: 500 12px/1.3 "Instrument Sans", sans-serif; color: var(--leise); }

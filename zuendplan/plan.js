@@ -92,7 +92,7 @@
   function zeitplan(plan, artikelMap) {
     const personen = plan.personen || 1, lunte = plan.lunte ?? 5, pause = plan.pause ?? 3;
     const frei = Array(personen).fill(-Infinity);
-    let blockStart = 0, blockEnde = null, nr = 0;
+    let blockStart = 0, blockEnde = null, nr = 0, chef = 0;
     const zeilen = [];
     for (const e of plan.eintraege) {
       const p = artikelMap.get(e.artikel);
@@ -113,7 +113,8 @@
       let wer = frei.findIndex(f => f <= zuenden), eng = false;
       if (wer < 0) { wer = frei.indexOf(Math.min(...frei)); eng = true; }
       frei[wer] = Math.max(frei[wer], zuenden + beschaeftigt);
-      const z = { e, p, nr: ++nr, start, dauer, ende: start + dauer, zuenden, wer, eng, mit, pool, takt, fruehest, blockStart, blockEnde };
+      if (!mit) chef = nr + 1;
+      const z = { e, p, nr: ++nr, chef, start, dauer, ende: start + dauer, zuenden, wer, eng, mit, pool, takt, fruehest, blockStart, blockEnde };
       zeilen.push(z);
       if (mit) blockEnde = Math.max(blockEnde, z.ende); else { blockStart = start; blockEnde = z.ende; }
     }
@@ -121,6 +122,78 @@
   }
 
   const verplant = plan => { const m = new Map(); for (const e of plan.eintraege) m.set(e.artikel, (m.get(e.artikel) || 0) + (e.anzahl || 1)); return m; };
+
+  // --- Umstellen ---
+  // Der Plan als Abschnitte mit Gruppen: der erste Eintrag einer Gruppe startet, die übrigen zünden gleichzeitig mit ihm.
+  // Leergeräumte Abschnitte stehen in plan.leer als {name, pos}, damit man dort wieder etwas ablegen kann.
+  function gliedern(plan) {
+    const abs = [];
+    for (const e of plan.eintraege) {
+      const a = abs[abs.length - 1], name = e.phase || "";
+      if (e.mit && a) a.gruppen[a.gruppen.length - 1].push(e);
+      else if (a && a.name === name) a.gruppen.push([e]);
+      else abs.push({ name, gruppen: [[e]] });
+    }
+    for (const l of plan.leer || []) abs.splice(clamp(l.pos, 0, abs.length), 0, { name: l.name, gruppen: [] });
+    return abs;
+  }
+  function zusammen(plan, abs) {
+    const l = [];
+    for (const a of abs) {
+      const v = l[l.length - 1], gruppen = a.gruppen.filter(g => g.length);
+      if (!gruppen.length && !a.name) continue;
+      if (v && v.name === a.name) v.gruppen.push(...gruppen); else l.push({ name: a.name, gruppen });
+    }
+    plan.eintraege = l.flatMap(a => a.gruppen.flatMap(g => g.map((e, i) => { e.phase = a.name; if (i) e.mit = true; else if (e.mit) { delete e.mit; delete e.versatz; delete e.auto; } return e; })));
+    if (plan.eintraege[0]) { delete plan.eintraege[0].versatz; delete plan.eintraege[0].auto; }
+    const leer = plan.eintraege.length ? l.map((a, pos) => ({ name: a.name, pos, n: a.gruppen.length })).filter(a => !a.n).map(({ name, pos }) => ({ name, pos })) : [];
+    if (leer.length) plan.leer = leer; else delete plan.leer;
+  }
+  const finden = (abs, id) => { for (let s = 0; s < abs.length; s++) for (let g = 0; g < abs[s].gruppen.length; g++) { const j = abs[s].gruppen[g].findIndex(e => e.id === id); if (j >= 0) return { s, g, j, gruppe: abs[s].gruppen[g] }; } return null; };
+  // Ziel: {ab, vor} = eigener Platz im Abschnitt ab vor dem Eintrag vor (null: ans Ende),
+  // {bei, vor} = gleichzeitig mit dem Eintrag bei. Wer eine Gruppe anführt, nimmt sie mit.
+  function umsetzen(plan, id, ziel) {
+    const abs = gliedern(plan), von = finden(abs, id); if (!von) return false;
+    const los = von.gruppe.splice(von.j, von.j ? 1 : von.gruppe.length), e = los[0];
+    if (ziel.bei) {
+      const nach = finden(abs, ziel.bei); if (!nach) return false;
+      if (nach.gruppe !== von.gruppe) { delete e.versatz; delete e.auto; }
+      const i = ziel.vor ? nach.gruppe.findIndex(x => x.id === ziel.vor) : -1;
+      nach.gruppe.splice(i < 1 ? nach.gruppe.length : i, 0, ...los);
+    } else {
+      const a = abs[ziel.ab]; if (!a) return false;
+      if (e.versatz < 0) delete e.versatz; // „startet früher“ galt dem alten Vorgänger
+      const i = ziel.vor ? a.gruppen.findIndex(g => g.length && g[0].id === ziel.vor) : -1;
+      a.gruppen.splice(i < 0 ? a.gruppen.length : i, 0, los);
+    }
+    zusammen(plan, abs); return true;
+  }
+  // Hat beim gleichzeitigen Zünden niemand die Hände frei, startet der Artikel so früh wie möglich danach.
+  // Solche Zeiten tragen auto und werden bei jeder Änderung neu gerechnet, selbst eingestellte bleiben stehen.
+  function ausgleichen(plan, artikelMap) {
+    for (const e of plan.eintraege) if (e.auto) { delete e.auto; delete e.versatz; }
+    for (let n = 0; n < plan.eintraege.length; n++) {
+      const r = zeitplan(plan, artikelMap).zeilen.find(x => x.eng && x.mit && x.e.versatz === undefined); if (!r) break;
+      r.e.versatz = clamp(r.fruehest - r.blockStart, 0, 3600); r.e.auto = true;
+    }
+  }
+  // Ein Schritt nach oben (-1) oder unten (1). An der Grenze geht es zuerst in den Nachbarabschnitt.
+  function schritt(plan, id, d) {
+    const abs = gliedern(plan), o = finden(abs, id); if (!o) return null;
+    const G = abs[o.s].gruppen, kopf = g => (g ? g[0].id : null);
+    if (o.j) {
+      if (d < 0) return o.j > 1 ? { bei: kopf(o.gruppe), vor: o.gruppe[o.j - 1].id } : { ab: o.s, vor: kopf(o.gruppe) };
+      return o.j < o.gruppe.length - 1 ? { bei: kopf(o.gruppe), vor: (o.gruppe[o.j + 2] || {}).id || null } : { ab: o.s, vor: kopf(G[o.g + 1]) };
+    }
+    if (d < 0) return o.g > 0 ? { ab: o.s, vor: kopf(G[o.g - 1]) } : o.s > 0 ? { ab: o.s - 1, vor: null } : null;
+    return o.g < G.length - 1 ? { ab: o.s, vor: kopf(G[o.g + 2]) } : o.s < abs.length - 1 ? { ab: o.s + 1, vor: kopf(abs[o.s + 1].gruppen[0]) } : null;
+  }
+  // Fällt der Anführer einer Gruppe weg, rückt der nächste nach
+  function herausnehmen(plan, weg) {
+    const abs = gliedern(plan);
+    for (const a of abs) a.gruppen = a.gruppen.map(g => g.filter(e => !weg(e)));
+    zusammen(plan, abs);
+  }
 
   // --- Automatischer Vorschlag ---
   const STILE = {
@@ -258,7 +331,7 @@
       for (let k = 0; k < out.length + 5; k++) {
         const z = zeitplan(plan, map).zeilen.find(q => q.eng);
         if (!z) break;
-        if (z.mit && z.fruehest < z.blockEnde - 5) z.e.versatz = Math.max(0, z.fruehest - z.blockStart); else { delete z.e.mit; delete z.e.versatz; }
+        if (z.mit && z.fruehest < z.blockEnde - 5) { z.e.versatz = Math.max(0, z.fruehest - z.blockStart); z.e.auto = true; } else { delete z.e.mit; delete z.e.versatz; }
       }
       return plan;
     }
@@ -290,5 +363,5 @@
   }
 
   const root = typeof window !== "undefined" ? window : globalThis;
-  root.ZP = { TYPEN, STILE, WECHSEL, werte, kraft, wucht, vorrat, planTyp, istPool, dauerVon, zeitplan, verplant, vorschlag, neueId, clamp };
+  root.ZP = { TYPEN, STILE, WECHSEL, werte, kraft, wucht, vorrat, planTyp, istPool, dauerVon, zeitplan, verplant, vorschlag, neueId, clamp, gliedern, zusammen, finden, umsetzen, ausgleichen, schritt, herausnehmen };
 })();
