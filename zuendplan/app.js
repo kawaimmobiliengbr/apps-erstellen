@@ -48,12 +48,13 @@ const mehr = (n, eins, viele) => `${nf(n)} ${n === 1 ? eins : viele}`;
 const farbe = p => `--f:var(--${ZP.planTyp(p) === "rakete" && p.typ === "sortiment" ? "sortiment" : p.typ})`;
 const stk = p => ({ rakete: ["Rakete", "Raketen"], singleshot: ["Schuss", "Schuss"], boeller: ["Böller", "Böller"] }[ZP.planTyp(p)] || ["Stück", "Stück"]);
 
-// Ohne Produktbild springt das Vorschaubild des Videos ein
-const bildVon = p => p.foto || p.bild || (videoVon(p) ? `https://i.ytimg.com/vi/${videoVon(p)}/mqdefault.jpg` : "");
-const imgHtml = p => (bildVon(p) ? `<img src="${esc(bildVon(p))}" class="${p.foto || !p.bild ? "foto" : ""}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "");
+// Ohne Produktbild springt das Vorschaubild des Videos ein, auch wenn der Händler sein Bild nicht (mehr) liefert
+const videoBild = p => (videoVon(p) ? `https://i.ytimg.com/vi/${videoVon(p)}/mqdefault.jpg` : "");
+const bildVon = p => p.foto || p.bild || videoBild(p);
+const imgHtml = p => (bildVon(p) ? `<img src="${esc(bildVon(p))}" class="${p.foto || !p.bild ? "foto" : ""}" ${!p.foto && p.bild && videoVon(p) ? `data-ersatz="${esc(videoBild(p))}" ` : ""}alt="" loading="lazy" referrerpolicy="no-referrer">` : "");
 const bildHtml = (p, gross) => `<span class="bild ${gross ? "gross" : ""}" style="${farbe(p)}">${icon(p.typ)}${imgHtml(p)}</span>`;
 // Bild nicht erreichbar: das gezeichnete Symbol darunter bleibt sichtbar
-document.addEventListener("error", e => { if (e.target.tagName === "IMG" && e.target.closest(".bild, .vorschau")) e.target.remove(); }, true);
+document.addEventListener("error", e => { if (e.target.tagName === "IMG" && e.target.closest(".bild, .vorschau")) { const i = e.target, n = i.dataset.ersatz; if (n) { delete i.dataset.ersatz; i.classList.add("foto"); i.src = n; } else i.remove(); } }, true);
 const wuchtHtml = p => { const w = ZP.wucht(p); return `<span class="wucht" role="img" aria-label="Wucht ${w} von 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= w ? "an" : ""}"></i>`).join("")}</span>`; };
 function metaText(p) {
   const w = ZP.werte(p), t = [];
@@ -511,7 +512,7 @@ addEventListener("beforeprint", () => {
   const z = zeiten(pl), t0 = +start0(pl);
   $("#druck").innerHTML = `<h1>${esc(pl.name)}</h1><p>Beginn ${uhrzeit(new Date(t0), false)} Uhr, Dauer ${mmss(z.dauer)} Minuten, ${mehr(z.zeilen.length, "Zündung", "Zündungen")}. Schreib die Nummern groß auf Klebeband und kleb sie auf die Batterien.</p>
     <table><thead><tr><th></th><th>Nr.</th><th>Anzünden um</th><th>Artikel</th><th>Dauer</th>${pl.personen > 1 ? "<th>Wer</th>" : ""}<th>Hinweis</th></tr></thead><tbody>${z.zeilen.map(r => `<tr><td><span class="box"></span></td><td class="t">${r.nr}</td><td class="t">${uhrzeit(new Date(t0 + r.zuenden * 1000))}</td><td><b>${r.pool ? r.e.anzahl + "× " : ""}${esc(r.p.name)}</b><br>${esc([r.p.marke, ZP.TYPEN[ZP.planTyp(r.p)].name].filter(Boolean).join(", "))}</td><td>${r.dauer} s</td>${pl.personen > 1 ? `<td>${r.wer + 1}</td>` : ""}<td>${r.mit ? "gleichzeitig mit dem vorigen" : ""}${r.pool ? (r.mit ? "<br>" : "") + "alle " + r.takt + " s" : ""}${r.p.notiz ? "<br>" + esc(r.p.notiz) : ""}</td></tr>`).join("")}</tbody></table>
-    <h3>Sicherheit</h3><p>Abstand laut Verpackung einhalten, mindestens 8 Meter. Mit ausgestrecktem Arm anzünden und nicht über den Artikel beugen. Versager nicht noch einmal anzünden: liegen lassen, dann in einen Eimer Wasser.</p>`;
+    <h3>Sicherheit</h3><p>Abstand laut Verpackung einhalten, mindestens 8 Meter, bei Kategorie F3 mindestens 25 Meter. Mit ausgestrecktem Arm anzünden und nicht über den Artikel beugen. Versager nicht noch einmal anzünden: liegen lassen, dann in einen Eimer Wasser.</p>`;
 });
 
 // ---------- Zünden ----------
@@ -617,7 +618,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // ---------- Checkliste ----------
 const CHECK = [
   ["Besorgen", ["Anzündlichter oder Sturmfeuerzeug, mindestens zwei", "Stirnlampe für jede Person, die zündet", "Schutzbrille und Gehörschutz", "Zwei Eimer Wasser oder ein Feuerlöscher", "Ziegelsteine oder Bretter, damit nichts umkippt", "Klebeband und Stift für die Nummern", "Getränkekasten oder Rohre für die Raketen", "Frischhaltefolie, falls es regnet"]],
-  ["Aufbauen, solange es hell ist", ["Bei der Gemeinde nachsehen, ob es Verbotszonen gibt", "Fester, ebener Platz im Freien, weg von Autos, Bäumen und Reetdächern", "Mindestens 8 Meter Abstand zu den Zuschauern, 15 bis 20 Meter sind besser", "Batterien in Reihenfolge aufstellen, 1 bis 2 Meter auseinander", "Nr. 1 nach vorn zu den Zuschauern, die späteren dahinter", "Alles gegen Umkippen sichern", "Nummern aus dem Zündplan aufkleben", "Raketen an einen eigenen Platz, 20 bis 30 Meter von den Zuschauern"]],
+  ["Aufbauen, solange es hell ist", ["Bei der Gemeinde nachsehen, ob es Verbotszonen gibt", "Fester, ebener Platz im Freien, weg von Autos, Bäumen und Reetdächern", "Mindestens 8 Meter Abstand zu den Zuschauern, 15 bis 20 Meter sind besser", "Bei Artikeln der Kategorie F3 mindestens 25 Meter Abstand, auf dem Etikett kann auch mehr stehen", "Batterien in Reihenfolge aufstellen, 1 bis 2 Meter auseinander", "Nr. 1 nach vorn zu den Zuschauern, die späteren dahinter", "Alles gegen Umkippen sichern", "Nummern aus dem Zündplan aufkleben", "Raketen an einen eigenen Platz, 20 bis 30 Meter von den Zuschauern"]],
   ["Kurz vor 0 Uhr", ["Haustiere sind drinnen, Fenster zu", "Zündschnüre freilegen, Schutzkappen ab", "Wer zündet, trinkt vorher keinen Alkohol", "Handy geladen, Ton an, Countdown geöffnet"]],
   ["Danach", ["Versager nicht noch einmal anzünden, 15 Minuten liegen lassen", "Reste mit Wasser übergießen, erst am nächsten Tag in den Müll", "Müll am Neujahrsmorgen einsammeln"]],
 ];
@@ -749,7 +750,7 @@ function erneuern() {
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 // Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
-const FASSUNG = 7; // gleiche Zahl wie in sw.js
+const FASSUNG = 8; // gleiche Zahl wie in sw.js
 async function nachsehen() {
   try {
     const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
