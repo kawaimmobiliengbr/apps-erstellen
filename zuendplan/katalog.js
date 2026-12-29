@@ -1,7 +1,7 @@
 // Produktliste. Quellen (abgerufen am 23.12.2026): Herstellerseiten weco.de, comet-feuerwerk.de, nico-europe.com,
 // Produktseiten von aldi-sued.de und lidl.de, Angebotsseite kaufland.de, Prospekt-Übersichten auf drohnen.de,
 // thomas-philipps.de, kaufda.de, talfeuerwerk.de, nord-feuerwerk.de, neumann-feuerwerk-mv.de, feuerwerksvitrine.de,
-// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com und tmccraft.com. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
+// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com und discounterfeuerwerk.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
 // Bilder werden nicht kopiert, sondern direkt beim Hersteller oder Händler geladen.
 "use strict";
 (() => {
@@ -11,7 +11,7 @@
     V: "https://www.feuerwerksvitrine.de/imagetypes/shop-sm-xp/", N: "https://enno.nico-europe.com/media/", L: "https://www.lidl.de/assets/",
     A: "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/",
     J: "https://jorge.pl/content/product/", P: "https://pyrotechnik-brunner.de/files/merconisfiles/themes/theme10/productImages/",
-    F: "https://funke-store.com/wp-content/uploads/", M: "https://www.tmccraft.com/wp-content/uploads/",
+    F: "https://funke-store.com/wp-content/uploads/", B: "https://discounterfeuerwerk.de/api/products/",
   };
   const TYP = { ba: "batterie", ve: "verbund", ra: "rakete", si: "singleshot", bo: "boeller", fo: "fontaene", ro: "roemisch", so: "sortiment", sn: "sonstiges" };
   // Name | Marke | Typ | Stück je Packung | Schuss je Stück | Brenndauer s je Stück | Kaliber mm | Höhe m | NEM g je Packung | Preis € | Händler | Farben | Bild | Zusatz (rN = N Raketen enthalten)
@@ -70,7 +70,7 @@ Laser (Brillant-Fontänen)|WECO|fo|1||70||||3.99|Lidl||
 Snap & Sparkle|Nico|so|90||||||4.99|Lidl||
 Kracherinferno|WECO|bo|150||||||4.99|Lidl||
 Yin / Yang (Fontänen)|WECO|fo|1||45||||4.99|Lidl|rgb|
-Gold Dust|WECO|ba|1|16|20|18|||5.55|Lidl|o|M2026/12/Gold-Dust.webp
+Gold Dust|WECO|ba|1|16|20|18|40|200|5.55|Lidl|o|B1337/gold-dust/image?size=1080
 Flashback|WECO|ba|1|100|||||5.99|Lidl|k|
 Premium-Vulkan (Silberberg, Einhornpups u. a.)|WECO|fo|1||50||6||6.99|Lidl|wo|W2023/05/4258-2.png
 Leuchtspektakel|WECO|so|9||||||6.99|Lidl||
