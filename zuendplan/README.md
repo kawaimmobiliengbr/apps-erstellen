@@ -21,6 +21,8 @@ keine elektrische Zündung.
 - Fehlende Angaben schätzt `plan.js`. Die App zeigt solche Werte mit „≈“.
 - Produktbilder werden direkt beim Hersteller oder Händler geladen und nicht kopiert. Fehlt ein
   Bild oder das Netz, erscheint ein gezeichnetes Symbol. Eigene Fotos bleiben auf dem Gerät.
+- Der Plan ist eine flache Liste. `mit: true` heißt: zündet gleichzeitig mit dem letzten Eintrag davor ohne `mit`.
+  Umgestellt wird immer über `ZP.umsetzen` in `plan.js`, damit Gruppen und Abschnitte zusammenpassen.
 - Neue Artikel: eine Zeile in `katalog.js` ergänzen, Spalten siehe Kommentar über `ROH`.
 - Bei jeder Änderung die Version in `sw.js` und die gleiche Zahl bei `FASSUNG` in `app.js` erhöhen und neue Dateien dort eintragen. Offene Apps laden sich
   dann von selbst neu, aber nie während der Show oder bei offenem Fenster.

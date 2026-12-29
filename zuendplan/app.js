@@ -22,6 +22,7 @@ function sichern() {
 const artikelMap = () => new Map(S.bestand.map(p => [p.id, p]));
 const artikel = id => S.bestand.find(p => p.id === id);
 const plan = () => S.plaene.find(p => p.id === S.aktiv) || S.plaene[0] || null;
+const ausgleichen = pl => ZP.ausgleichen(pl, artikelMap());
 const zeiten = pl => ZP.zeitplan(pl, artikelMap());
 
 // Änderung mit Rückgängig
@@ -128,7 +129,7 @@ function menge(id, n) {
   if (p.menge + n <= 0) { const name = p.name; aendern(() => entfernen(id), `${name} entfernt`); }
   else { p.menge = Math.min(999, p.menge + n); $("#hinweis").hidden = true; sichern(); zeichnen(); }
 }
-function entfernen(id) { S.bestand = S.bestand.filter(p => p.id !== id); S.plaene.forEach(pl => { pl.eintraege = pl.eintraege.filter(e => e.artikel !== id); ordnen(pl); }); }
+function entfernen(id) { S.bestand = S.bestand.filter(p => p.id !== id); S.plaene.forEach(pl => { ZP.herausnehmen(pl, e => e.artikel === id); ausgleichen(pl); }); }
 
 const BEISPIEL = [["weco-hot-rock", 2], ["albert-sharknado", 1], ["weco-heavy-metal-reloaded", 1], ["weco-rowdy", 1], ["argento-akira", 1], ["argento-bluetenstaub", 1], ["albert-cobra-cannon-single-shots-30-mm", 2], ["weco-cabaret", 1], ["albert-knallbert", 1], ["weco-hornito", 2], ["albert-over-the-top", 1]];
 
@@ -341,15 +342,14 @@ function zeigePlan(m) {
   }
   const z = zeiten(pl), drin = ZP.verplant(pl), t0 = start0(pl);
   const zuviel = [...drin].filter(([id, n]) => artikel(id) && n > ZP.vorrat(artikel(id)));
-  let liste = "", phase = null;
-  for (const r of z.zeilen) {
-    if ((r.e.phase || "") !== phase && !r.mit) { if (phase !== null) liste += "</ol>"; phase = r.e.phase || ""; liste += (phase ? `<h3 class="phase">${esc(phase)}</h3>` : "") + `<ol class="ablauf">`; }
+  const zeile = r => {
     const eng = r.eng ? `<br><span class="rot">Zu knapp: dafür braucht ihr eine Person mehr</span>` : "";
-    liste += `<li class="punkt ${r.mit ? "mit" : ""}" style="${farbe(r.p)}" data-e="${r.e.id}"><button class="griff" data-a="griff" aria-label="${esc(r.p.name)} verschieben (Pfeiltasten hoch und runter)">${icon("griff")}</button>
+    return `<li class="punkt ${r.mit ? "mit" : ""}" style="${farbe(r.p)}" data-e="${r.e.id}"><button class="griff" data-a="griff" aria-label="${esc(r.p.name)} verschieben (Pfeiltasten hoch und runter)">${icon("griff")}</button>
       <span class="zeit">${mmss(r.start)}<small>Nr. ${r.nr}</small></span>${bildHtml(r.p)}
-      <button class="info" data-a="eintrag" data-id="${r.e.id}"><span class="name">${r.pool ? r.e.anzahl + "× " : ""}${esc(r.p.name)}</span><span class="meta">${ZP.TYPEN[ZP.planTyp(r.p)].name}${PUNKT}${ZP.werte(r.p).geschaetzt.dauer && !r.e.dauer && !r.pool ? "≈ " : ""}${r.dauer}&nbsp;s${r.mit ? PUNKT + "gleichzeitig" : ""}${pl.personen > 1 ? PUNKT + "Person&nbsp;" + (r.wer + 1) : ""} ${wuchtHtml(r.p)}${eng}</span></button></li>`;
-  }
-  if (phase !== null) liste += "</ol>";
+      <button class="info" data-a="eintrag" data-id="${r.e.id}"><span class="name">${r.pool ? r.e.anzahl + "× " : ""}${esc(r.p.name)}</span><span class="meta">${ZP.TYPEN[ZP.planTyp(r.p)].name}${PUNKT}${ZP.werte(r.p).geschaetzt.dauer && !r.e.dauer && !r.pool ? "≈ " : ""}${r.dauer}&nbsp;s${r.mit ? PUNKT + (r.start > r.blockStart ? `${r.start - r.blockStart}&nbsp;s nach Nr.&nbsp;${r.chef}` : "gleichzeitig") : ""}${pl.personen > 1 ? PUNKT + "Person&nbsp;" + (r.wer + 1) : ""} ${wuchtHtml(r.p)}${eng}</span></button></li>`;
+  };
+  const zeilen = new Map(z.zeilen.map(r => [r.e.id, r]));
+  const liste = ZP.gliedern(pl).map((a, i) => `<section class="abschnitt" data-ab="${i}">${a.name ? `<h3 class="phase">${esc(a.name)}</h3>` : ""}<ol class="ablauf">${a.gruppen.flat().map(e => (zeilen.has(e.id) ? zeile(zeilen.get(e.id)) : "")).join("")}</ol>${a.gruppen.length ? "" : `<div class="leerplatz"><span>Leer. Zieh hier etwas hinein.</span><button class="textknopf" data-a="ab-weg" data-ab="${i}" aria-label="Abschnitt ${esc(a.name)} entfernen">Entfernen</button></div>`}</section>`).join("");
   const rest = S.bestand.map(p => [p, ZP.vorrat(p) - (drin.get(p.id) || 0)]).filter(x => x[1] > 0);
   m.innerHTML = `<div class="titelzeile"><div><h1>Zündplan</h1><p class="leise">${esc(pl.name)}</p></div><div class="reihe"><button class="k haupt" data-a="neuer-plan">Neuer Plan</button><button class="k" data-a="planmenue">Plan verwalten</button></div></div>
     ${S.plaene.length > 1 ? `<div class="chips" style="margin-bottom:13px">${S.plaene.map(x => `<button class="chip ${x.id === pl.id ? "an" : ""}" data-a="planwahl" data-id="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : ""}
@@ -361,7 +361,7 @@ function zeigePlan(m) {
       ${zuviel.length ? `<div class="warnung">Mehr eingeplant, als du hast: ${zuviel.map(([id, n]) => `${esc(artikel(id).name)} (${n} statt ${ZP.vorrat(artikel(id))})`).join(", ")}</div>` : ""}
       ${z.eng ? `<div class="warnung">An ${mehr(z.eng, "Stelle", "Stellen")} liegt zu wenig Zeit zwischen zwei Zündungen. Eine Person braucht dafür mindestens ${ZP.WECHSEL} Sekunden.</div>` : ""}
     </div><div>
-      ${z.zeilen.length ? liste : `<div class="leer"><h2>Noch leer</h2><p>Tipp unten bei einem Artikel auf +, dann kommt er ans Ende des Plans. Mit den Griffen links ziehst du alles in die richtige Reihenfolge.</p></div>`}
+      ${z.zeilen.length ? `<p class="leise klein ziehtipp">Am Griff ziehst du einen Artikel an eine andere Stelle. Lässt du ihn mitten auf einem anderen los, zünden beide gleichzeitig.</p>` + liste : `<div class="leer"><h2>Noch leer</h2><p>Tipp unten bei einem Artikel auf +, dann kommt er ans Ende des Plans. Mit den Griffen links ziehst du alles in die richtige Reihenfolge.</p></div>`}
       ${rest.length ? `<h3 class="phase" style="color:var(--text);margin-top:28px">Noch nicht im Plan</h3><div class="karten" style="grid-template-columns:minmax(0,1fr)">${rest.map(([p, n]) => `<div class="artikel">${bildHtml(p)}<span class="info"><span class="name">${esc(p.name)}</span><span class="meta">${n} übrig${p.typ === "sortiment" && !p.raketen ? ", am besten vorher oder nachher zünden" : ""}</span></span><button class="k" data-a="dazu" data-id="${esc(p.id)}" aria-label="${esc(p.name)} in den Plan">+</button></div>`).join("")}</div>` : z.zeilen.length ? `<p class="leise klein" style="margin:18px 2px">Dein ganzer Bestand ist eingeplant.</p>` : ""}
     </div></div>`;
   himmel = new Himmel($("#himmel"), t => {
@@ -408,8 +408,8 @@ function zeigePlanOpt() {
     <div class="zeile"><div><b>Zündschnur brennt</b><br><span class="leise klein">Zeit vom Anzünden bis zum ersten Schuss, meist 3 bis 8 Sekunden</span></div>${stufe("lunte", pl.lunte, "s")}</div>
     </div><div class="blattfuss"><button class="k haupt breit" data-a="zu">Fertig</button></div>`);
   $("#o-start").onchange = e => { if (e.target.value) { pl.start = e.target.value; sichern(); zeichnen(); } };
-  $("#o-pers").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; pl.personen = +b.dataset.n; $$("#o-pers button").forEach(x => x.classList.toggle("an", x === b)); sichern(); zeichnen(); };
-  stufen({ pause: [0, 60, 1], lunte: [0, 20, 1] }, (n, v) => { pl[n] = v; sichern(); zeichnen(); }, n => pl[n]);
+  $("#o-pers").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; pl.personen = +b.dataset.n; ausgleichen(pl); $$("#o-pers button").forEach(x => x.classList.toggle("an", x === b)); sichern(); zeichnen(); };
+  stufen({ pause: [0, 60, 1], lunte: [0, 20, 1] }, (n, v) => { pl[n] = v; ausgleichen(pl); sichern(); zeichnen(); }, n => pl[n]);
 }
 const stufe = (n, v, e) => `<span class="zaehler" data-stufe="${n}"><button type="button" data-d="-1" aria-label="weniger">−</button><label><input type="text" inputmode="numeric" maxlength="4" value="${v}" aria-label="Wert">${e ? `<i>${e}</i>` : ""}</label><button type="button" data-d="1" aria-label="mehr">+</button></span>`;
 function stufen(def, setzen, lesen) {
@@ -427,83 +427,144 @@ function zeigePlanMenue() {
     <button class="k" id="pm-leeren">Alle Einträge herausnehmen</button><button class="k weg" id="pm-weg">Plan löschen</button></div>`, "#frage");
   $("#pm-name").onclick = () => eingabe("Plan umbenennen", pl.name, "Speichern", v => { pl.name = v; sichern(); zeichnen(); });
   $("#pm-kopie").onclick = () => { zu("#frage"); aendern(() => { const k = JSON.parse(JSON.stringify(pl)); delete k.id; delete k.name; k.eintraege.forEach(e => { e.id = ZP.neueId(); }); anlegen(k, pl.name + " Kopie"); }, "Kopie angelegt"); };
-  $("#pm-leeren").onclick = () => { zu("#frage"); aendern(() => { pl.eintraege = []; }, "Plan geleert"); };
+  $("#pm-leeren").onclick = () => { zu("#frage"); aendern(() => { pl.eintraege = []; delete pl.leer; }, "Plan geleert"); };
   $("#pm-weg").onclick = () => { zu("#frage"); aendern(() => { S.plaene = S.plaene.filter(x => x !== pl); S.aktiv = S.plaene.length ? S.plaene[S.plaene.length - 1].id : null; if (S.live && S.live.plan === pl.id) S.live = null; }, `${pl.name} gelöscht`); };
 }
 function zeigeEintrag(id) {
   const pl = plan(), i = pl.eintraege.findIndex(e => e.id === id), e = pl.eintraege[i], p = e && artikel(e.artikel); if (!p) return zu(); // Artikel inzwischen gelöscht
  
   const pool = ZP.istPool(p), typ = ZP.TYPEN[ZP.planTyp(p)], w = ZP.werte(p), wort = stk(p);
-  const r = zeiten(pl).zeilen.find(x => x.e.id === id);
+  const zl = zeiten(pl).zeilen, r = zl.find(x => x.e.id === id), gruppen = ZP.gliedern(pl).flatMap(a => a.gruppen).filter(g => zl.some(x => x.e === g[0])), meine = gruppen.find(g => g.includes(e)), chef = artikel(meine[0].artikel);
+  const beiWem = gruppen.filter(g => g !== meine || e.mit), nummer = g => zl.find(x => x.e === g[0]).nr;
   blatt(`${kopf(esc(p.name))}<div class="blattinhalt">
     <div class="kopfbild">${bildHtml(p, true)}<div><b class="zahl" style="font-size:34px">${mmss(r.start)}</b><p class="leise">Anzünden um ${uhrzeit(new Date(+start0(pl) + r.zuenden * 1000))}<br>fertig nach ${r.dauer} Sekunden</p></div></div>
-    ${i > 0 ? `<div class="feld"><span>Wann?</span><div class="wahl" id="e-mit"><button data-m="0" class="${e.mit ? "" : "an"}">Danach</button><button data-m="1" class="${e.mit ? "an" : ""}">Gleichzeitig</button></div></div>
-    <div class="zeile"><div><b>${e.mit ? "Später starten" : "Früher oder später"}</b><br><span class="leise klein">${e.mit ? "Sekunden nach dem Artikel darüber" : "Minus heißt: startet, während der vorige noch läuft"}</span></div>${stufe("versatz", e.versatz || 0, "s")}</div>` : `<p class="leise" style="margin:14px 0">Der erste Artikel startet genau zum Beginn der Show.</p>`}
+    ${beiWem.length ? `<div class="feld"><span>Wann?</span><div class="wahl" id="e-mit"><button data-m="0" class="${e.mit ? "" : "an"}">Nacheinander</button><button data-m="1" class="${e.mit ? "an" : ""}">Gleichzeitig</button></div></div>` : ""}
+    ${e.mit ? `<label class="feld"><span>Gleichzeitig mit</span><select id="e-bei">${beiWem.map(g => `<option value="${g[0].id}" ${g === meine ? "selected" : ""}>Nr. ${nummer(g)} ${esc(artikel(g[0].artikel).name)}</option>`).join("")}</select></label>` : ""}
+    ${i > 0 ? `<div class="zeile"><div><b>${e.mit ? "Später starten" : "Früher oder später"}</b><br><span class="leise klein">${e.mit ? `Sekunden nach dem Start von ${esc(chef.name)}` : "Minus heißt: startet, während der vorige noch läuft"}</span></div>${stufe("versatz", e.versatz || 0, "s")}</div>` : `<p class="leise" style="margin:14px 0">Der erste Artikel startet genau zum Beginn der Show.</p>`}
     ${pool ? `<div class="zeile"><div><b>Anzahl</b><br><span class="leise klein">${ZP.vorrat(p)} ${wort[1]} im Bestand</span></div>${stufe("anzahl", e.anzahl, "")}</div><div class="zeile"><div><b>Abstand</b><br><span class="leise klein">von einem Anzünden zum nächsten</span></div>${stufe("takt", e.takt || typ.takt, "s")}</div>`
       : `<div class="zeile"><div><b>Brenndauer</b><br><span class="leise klein">${w.geschaetzt.dauer ? "Geschätzt, steht meist auf dem Etikett" : `Laut Angabe ${w.dauer}&nbsp;s`}</span></div>${stufe("dauer", e.dauer || w.dauer, "s")}</div>`}
     ${p.notiz ? `<div class="tipp">${esc(p.notiz)}</div>` : ""}
-    <div class="reihe" style="margin-top:16px"><button class="k" id="e-hoch" ${i === 0 ? "disabled" : ""}>Nach oben</button><button class="k" id="e-runter" ${i === pl.eintraege.length - 1 ? "disabled" : ""}>Nach unten</button></div>
+    <div class="reihe" style="margin-top:16px"><button class="k" id="e-hoch" ${ZP.schritt(pl, id, -1) ? "" : "disabled"}>Nach oben</button><button class="k" id="e-runter" ${ZP.schritt(pl, id, 1) ? "" : "disabled"}>Nach unten</button></div>
+    <button class="k breit" id="e-dazu" style="margin-top:9px">Etwas gleichzeitig dazu zünden</button>
     <div class="reihe" style="margin-top:9px"><button class="k" id="e-artikel">Infos und Video</button><button class="k weg" id="e-weg">Aus dem Plan nehmen</button></div>
     </div><div class="blattfuss"><button class="k haupt breit" data-a="zu">Fertig</button></div>`);
   blattNeu = () => zeigeEintrag(id);
   const fertig = () => { sichern(); zeichnen(); zeigeEintrag(id); };
-  const mit = $("#e-mit"); if (mit) mit.onclick = x => { const b = x.target.closest("[data-m]"); if (!b) return; if (b.dataset.m === "1") e.mit = true; else delete e.mit; delete e.versatz; fertig(); };
-  stufen({ versatz: e.mit ? [0, 300, 1] : [-60, 120, 1], anzahl: [1, Math.max(1, ZP.vorrat(p)), 1], takt: [1, 60, 1], dauer: [3, 900, 1] }, (n, v) => {
-    const alt = e[n]; e[n] = v;
+  const mit = $("#e-mit"); if (mit) mit.onclick = x => { const b = x.target.closest("[data-m]"); if (!b || (b.dataset.m === "1") === !!e.mit) return;
+    // „Gleichzeitig“ hängt den Artikel an den davor, beim ersten an den danach
+    const k = gruppen.indexOf(meine), abs = ZP.gliedern(pl), o = ZP.finden(abs, id);
+    if (e.mit) umstellen(id, { ab: o.s, vor: (abs[o.s].gruppen[o.g + 1] || [{}])[0].id || null }); else umstellen(id, { bei: gruppen[k ? k - 1 : 1][0].id });
+    zeigeEintrag(id); };
+  const bei = $("#e-bei"); if (bei) bei.onchange = () => { umstellen(id, { bei: bei.value }); zeigeEintrag(id); };
+  $("#e-dazu").onclick = () => zeigeDazu(id);
+  stufen({ versatz: e.mit ? [0, 3600, 1] : [-60, 120, 1], anzahl: [1, Math.max(1, ZP.vorrat(p)), 1], takt: [1, 60, 1], dauer: [3, 900, 1] }, (n, v) => {
+    const alt = e[n]; e[n] = v; if (n === "versatz") delete e.auto; else if (n !== "dauer") ausgleichen(pl);
     if (n === "versatz" && v < 0) { // früher geht nur, solange jemand die Hände frei hat
       const beginn = () => zeiten(pl).zeilen.find(x => x.e.id === id).start, ist = beginn(); while (e.versatz < 0) { e.versatz++; if (beginn() !== ist) { e.versatz--; break; } }
       if (e.versatz !== v) hinweis("Früher geht nicht, sonst sind die Hände noch nicht frei.");
     }
     if (e[n] !== alt) fertig();
   }, n => (n === "takt" ? e.takt || typ.takt : n === "dauer" ? e.dauer || w.dauer : e[n] || 0));
-  $("#e-hoch").onclick = () => { verschieben(id, i - 1); zeigeEintrag(id); };
-  $("#e-runter").onclick = () => { verschieben(id, i + 1); zeigeEintrag(id); };
+  $("#e-hoch").onclick = () => { umstellen(id, ZP.schritt(pl, id, -1)); zeigeEintrag(id); };
+  $("#e-runter").onclick = () => { umstellen(id, ZP.schritt(pl, id, 1)); zeigeEintrag(id); };
   $("#e-artikel").onclick = () => zeigeInfos(p.id, () => zeigeEintrag(id));
-  $("#e-weg").onclick = () => { zu(); aendern(() => { pl.eintraege = pl.eintraege.filter(x => x.id !== id); ordnen(pl); }, `${p.name} aus dem Plan genommen`); };
+  $("#e-weg").onclick = () => { zu(); aendern(() => { ZP.herausnehmen(pl, x => x.id === id); ausgleichen(pl); }, `${p.name} aus dem Plan genommen`); };
 }
-const ordnen = pl => { if (pl.eintraege[0]) { delete pl.eintraege[0].mit; delete pl.eintraege[0].versatz; } };
-function verschieben(id, ziel) {
-  const pl = plan(), i = pl.eintraege.findIndex(e => e.id === id); if (i < 0) return;
-  ziel = ZP.clamp(ziel, 0, pl.eintraege.length - 1); if (ziel === i) return;
-  const [e] = pl.eintraege.splice(i, 1); pl.eintraege.splice(ziel, 0, e);
-  const nachbar = pl.eintraege[ziel + (ziel > 0 ? -1 : 1)]; if (nachbar) e.phase = nachbar.phase;
-  ordnen(pl); sichern(); zeichnen();
+// Eintrag umsetzen, Ziel siehe ZP.umsetzen. Mit „neu“ kommt der Eintrag erst dabei in den Plan.
+function umstellen(id, ziel, neu) {
+  const pl = plan(); if (!pl || !ziel) return;
+  const k = JSON.parse(JSON.stringify(pl));
+  if (neu) k.eintraege.push(neu);
+  if (!ZP.umsetzen(k, id, ziel)) return;
+  ausgleichen(k);
+  const e = k.eintraege.find(x => x.id === id), name = artikel(e.artikel).name, chef = ziel.bei && ZP.finden(ZP.gliedern(k), id).gruppe[0];
+  aendern(() => { pl.eintraege = k.eintraege; if (k.leer) pl.leer = k.leer; else delete pl.leer; },
+    chef ? (e.versatz ? `${name} startet ${e.versatz} Sekunden nach ${artikel(chef.artikel).name}. Mit mehr Personen im Plan geht es genau gleichzeitig.` : `${name} zündet gleichzeitig mit ${artikel(chef.artikel).name}`) : `${name} verschoben`);
+}
+function zeigeDazu(id) {
+  const pl = plan(), e = pl.eintraege.find(x => x.id === id), p = e && artikel(e.artikel); if (!p) return zu();
+  const abs = ZP.gliedern(pl), chef = ZP.finden(abs, id).gruppe[0], drin = ZP.verplant(pl), nr = new Map(zeiten(pl).zeilen.map(r => [r.e.id, r]));
+  const rest = S.bestand.map(q => [q, ZP.vorrat(q) - (drin.get(q.id) || 0)]).filter(x => x[1] > 0), andere = abs.flatMap(a => a.gruppen).filter(g => g[0] !== chef).flat().filter(x => nr.has(x.id));
+  const reihe = (q, text, art, wert) => `<div class="artikel">${bildHtml(q)}<span class="info"><span class="name">${esc(q.name)}</span><span class="meta">${text}</span></span><button class="k" data-${art}="${esc(wert)}" aria-label="${esc(q.name)} gleichzeitig zünden">+</button></div>`;
+  blatt(`${kopf("Gleichzeitig dazu", true)}<div class="blattinhalt" id="dazuliste" style="padding-bottom:22px"><p class="leise" style="margin-bottom:12px">Was soll gleichzeitig mit ${esc(artikel(chef.artikel).name)} zünden?</p>
+    ${rest.length ? `<h3 class="phase">Noch nicht im Plan</h3><div class="karten">${rest.map(([q, n]) => reihe(q, `${n} übrig`, "neu", q.id)).join("")}</div>` : ""}
+    ${andere.length ? `<h3 class="phase">Schon im Plan</h3><div class="karten">${andere.map(x => { const r = nr.get(x.id); return reihe(r.p, `Nr. ${r.nr}${PUNKT}${mmss(r.start)}${r.pool ? PUNKT + x.anzahl + "×" : ""}`, "alt", x.id); }).join("")}</div>` : ""}
+    ${rest.length || andere.length ? "" : `<p>Es ist nichts anderes mehr da.</p>`}</div>`);
+  blattNeu = () => zeigeDazu(id);
+  $("#zurueck").onclick = () => zeigeEintrag(id);
+  $("#dazuliste").onclick = x => {
+    const b = x.target.closest("[data-neu], [data-alt]"); if (!b) return; zu();
+    if (b.dataset.alt) return umstellen(b.dataset.alt, { bei: chef.id });
+    const n = eintragNeu(pl, artikel(b.dataset.neu)); if (n) umstellen(n.id, { bei: chef.id }, n);
+  };
+}
+function eintragNeu(pl, p) {
+  const uebrig = ZP.vorrat(p) - (ZP.verplant(pl).get(p.id) || 0), letzter = pl.eintraege[pl.eintraege.length - 1];
+  return uebrig > 0 ? { id: ZP.neueId(), artikel: p.id, anzahl: ZP.istPool(p) ? Math.min(uebrig, 5) : 1, phase: letzter ? letzter.phase : "" } : null;
 }
 function dazu(id) {
-  const pl = plan(), p = artikel(id); if (!p || !pl) return; const uebrig = ZP.vorrat(p) - (ZP.verplant(pl).get(id) || 0), letzter = pl.eintraege[pl.eintraege.length - 1];
-  if (uebrig <= 0) return;
-  aendern(() => pl.eintraege.push({ id: ZP.neueId(), artikel: id, anzahl: ZP.istPool(p) ? Math.min(uebrig, 5) : 1, phase: letzter ? letzter.phase : "" }), `${p.name} ans Ende gesetzt`);
+  const pl = plan(), p = artikel(id), n = pl && p && eintragNeu(pl, p); if (n) aendern(() => { const abs = ZP.gliedern(pl); if (abs.length) { abs[abs.length - 1].gruppen.push([n]); ZP.zusammen(pl, abs); } else pl.eintraege.push(n); }, `${p.name} ans Ende gesetzt`);
 }
 
 // Ziehen am Griff (Finger, Stift oder Maus). Die Zeile bleibt im Dokument stehen und wird nur verschoben gezeichnet:
-// Umhängen würde dem Griff den Zeiger wegnehmen.
+// Umhängen würde dem Griff den Zeiger wegnehmen. Am Rand einer Zeile landet der Artikel davor oder danach,
+// auf ihrer Mitte zündet er gleichzeitig mit ihr.
+function ablageplaetze(pl, id) {
+  const abs = ZP.gliedern(pl), o = ZP.finden(abs, id), weg = o.j ? [o.gruppe[o.j]] : o.gruppe.slice(), luecken = [], mitten = [];
+  const mass = el => { const r = el.getBoundingClientRect(); return { o: r.top + scrollY, u: r.bottom + scrollY, el }; }, li = e => $(`.punkt[data-e="${e.id}"]`);
+  const teile = $$("[data-ab].abschnitt").map(el => { const m = mass($(".phase", el) || el); return $(".phase", el) ? { mitte: (m.o + m.u) / 2, unten: m.u } : { mitte: m.o, unten: m.o }; });
+  abs.forEach((a, s) => {
+    const von = s ? teile[s].mitte : -Infinity, bis = s < abs.length - 1 ? teile[s + 1].mitte : Infinity, zeilen = [];
+    for (const g of a.gruppen) { const l = g.filter(e => !weg.includes(e) && li(e)); l.forEach((e, j) => zeilen.push(Object.assign(mass(li(e)), { chef: l[0].id, id: e.id, j, danach: (l[j + 1] || {}).id || null }))); }
+    zeilen.forEach((z, k) => {
+      const v = zeilen[k - 1], h = z.u - z.o;
+      luecken.push({ von: v ? v.u : von, bis: z.o, linie: v ? (z.j ? (v.u + z.o) / 2 : z.o - 3) : z.o - 4, ziel: z.j ? { bei: z.chef, vor: z.id } : { ab: s, vor: z.id } });
+      mitten.push({ von: z.o + h * 0.28, bis: z.u - h * 0.28, el: z.el, ziel: { bei: z.chef, vor: z.danach } });
+    });
+    const l = zeilen[zeilen.length - 1]; luecken.push({ von: l ? l.u : von, bis, linie: l ? l.u + 3 : teile[s].unten + 5, ziel: { ab: s, vor: null } });
+  });
+  const stand = k => JSON.stringify(ZP.gliedern(k).map(a => [a.name, a.gruppen.map(g => g.map(e => e.id))])), gleich = (() => { const k = JSON.parse(JSON.stringify(pl)); ZP.zusammen(k, ZP.gliedern(k)); return stand(k); })();
+  const namen = new Map(pl.eintraege.map(e => [e.id, (artikel(e.artikel) || {}).name || ""]));
+  for (const p of [...luecken, ...mitten]) {
+    const k = JSON.parse(JSON.stringify(pl)); ZP.umsetzen(k, id, p.ziel); p.nichts = stand(k) === gleich;
+    const ab = p.ziel.bei ? "" : abs[p.ziel.ab].name;
+    p.text = p.nichts ? "Bleibt hier" : p.ziel.bei ? "Gleichzeitig mit " + namen.get(p.ziel.bei) : (ab ? ab + ": " : "") + (p.ziel.vor ? "vor " + namen.get(p.ziel.vor) : "ans Ende");
+  }
+  const fern = (p, y) => (y < p.von ? p.von - y : y > p.bis ? y - p.bis : 0);
+  return { weg: weg.map(li).filter(Boolean), bei: y => mitten.find(p => y >= p.von && y <= p.bis) || luecken.reduce((m, p) => (fern(p, y) < fern(m, y) ? p : m)) };
+}
 document.addEventListener("pointerdown", ev => {
   const g = ev.target.closest(".griff"); if (!g || ev.button > 0 || $(".zieht")) return;
-  ev.preventDefault(); const li = g.closest(".punkt"), id = li.dataset.e, andere = $$(".punkt").filter(x => x !== li), y0 = ev.clientY + scrollY;
-  let ziel = null, lauf = 0, y = ev.clientY, bewegt = false;
+  ev.preventDefault(); const li = g.closest(".punkt"), id = li.dataset.e, y0 = ev.clientY + scrollY, plaetze = ablageplaetze(plan(), id), grenze = document.documentElement.scrollHeight - innerHeight;
+  const linie = document.createElement("div"), wohin = document.createElement("div"); linie.className = "ziellinie"; wohin.className = "wohin";
+  let platz = null, lauf = 0, y = ev.clientY, bewegt = false;
   try { g.setPointerCapture(ev.pointerId); } catch (_) {}
   const bewegen = () => {
     if (!bewegt && Math.abs(y + scrollY - y0) < 5) return;
-    bewegt = true; li.classList.add("zieht"); li.style.transform = `translateY(${y + scrollY - y0}px)`;
-    const unter = andere.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
-    ziel = unter ? unter.dataset.e : "ende";
-    andere.forEach((x, i) => { x.classList.toggle("davor", x === unter); x.classList.toggle("danach", !unter && i === andere.length - 1); });
+    if (!bewegt) { bewegt = true; plaetze.weg.forEach(x => x.classList.add("zieht")); document.body.append(linie); li.append(wohin); }
+    const p = plaetze.bei(y + scrollY); // auf der Mitte einer Zeile rückt der Artikel ein, damit sie darunter zu sehen ist
+    plaetze.weg.forEach(x => { x.style.transform = `translate(${p.el && !p.nichts ? 26 : 0}px, ${y + scrollY - y0}px)`; });
+    if (p === platz) return;
+    if (platz && platz.el) platz.el.classList.remove("hinein");
+    platz = p; wohin.textContent = p.text; const r = li.parentElement.getBoundingClientRect(), rein = p.ziel.bei ? 26 : 0;
+    linie.hidden = !!p.el || p.nichts; linie.style.cssText = `top:${p.linie - 2}px;left:${r.left + scrollX + rein}px;width:${r.width - rein - wohin.offsetWidth - 16}px`;
+    if (p.el && !p.nichts) p.el.classList.add("hinein");
   };
-  const rollen = () => { const oben = 110, unten = innerHeight - 130; if (bewegt && (y < oben || y > unten)) { scrollBy(0, y < oben ? -9 : 9); bewegen(); } lauf = requestAnimationFrame(rollen); };
+  const rollen = () => { const oben = 110, unten = innerHeight - 130; if (bewegt && (y < oben || (y > unten && scrollY < grenze))) { // die gezogene Zeile darf die Seite nicht verlängern
+      scrollBy(0, y < oben ? -9 : 9); bewegen(); } lauf = requestAnimationFrame(rollen); };
   lauf = requestAnimationFrame(rollen);
   const mv = e => { if (e.pointerId === ev.pointerId) { y = e.clientY; bewegen(); } };
   const ende = e => {
     if (e.pointerId !== ev.pointerId) return;
     cancelAnimationFrame(lauf); removeEventListener("pointermove", mv); removeEventListener("pointerup", ende); removeEventListener("pointercancel", ende);
-    li.classList.remove("zieht"); li.style.transform = ""; andere.forEach(x => x.classList.remove("davor", "danach"));
-    if (e.type === "pointercancel" || ziel === null) return;
-    const rest = plan().eintraege.filter(x => x.id !== id); verschieben(id, ziel === "ende" ? rest.length : rest.findIndex(x => x.id === ziel));
+    plaetze.weg.forEach(x => { x.classList.remove("zieht"); x.style.transform = ""; }); linie.remove(); wohin.remove(); if (platz && platz.el) platz.el.classList.remove("hinein");
+    if (e.type !== "pointercancel" && platz && !platz.nichts) umstellen(id, platz.ziel);
   };
   addEventListener("pointermove", mv); addEventListener("pointerup", ende); addEventListener("pointercancel", ende);
 });
 document.addEventListener("keydown", ev => {
   const g = ev.target.closest && ev.target.closest(".griff"); if (!g || !["ArrowUp", "ArrowDown"].includes(ev.key)) return;
-  ev.preventDefault(); const id = g.closest(".punkt").dataset.e, i = plan().eintraege.findIndex(e => e.id === id); verschieben(id, i + (ev.key === "ArrowUp" ? -1 : 1)); const n = $(`.punkt[data-e="${id}"] .griff`); if (n) n.focus();
+  ev.preventDefault(); const id = g.closest(".punkt").dataset.e; umstellen(id, ZP.schritt(plan(), id, ev.key === "ArrowUp" ? -1 : 1)); const n = $(`.punkt[data-e="${id}"] .griff`); if (n) n.focus();
 });
 
 function drucken() { window.print(); }
@@ -511,7 +572,7 @@ addEventListener("beforeprint", () => {
   const pl = plan(); if (!pl) { $("#druck").innerHTML = "<h1>Noch kein Zündplan</h1><p>Leg in der App zuerst einen Plan an.</p>"; return; }
   const z = zeiten(pl), t0 = +start0(pl);
   $("#druck").innerHTML = `<h1>${esc(pl.name)}</h1><p>Beginn ${uhrzeit(new Date(t0), false)} Uhr, Dauer ${mmss(z.dauer)} Minuten, ${mehr(z.zeilen.length, "Zündung", "Zündungen")}. Schreib die Nummern groß auf Klebeband und kleb sie auf die Batterien.</p>
-    <table><thead><tr><th></th><th>Nr.</th><th>Anzünden um</th><th>Artikel</th><th>Dauer</th>${pl.personen > 1 ? "<th>Wer</th>" : ""}<th>Hinweis</th></tr></thead><tbody>${z.zeilen.map(r => `<tr><td><span class="box"></span></td><td class="t">${r.nr}</td><td class="t">${uhrzeit(new Date(t0 + r.zuenden * 1000))}</td><td><b>${r.pool ? r.e.anzahl + "× " : ""}${esc(r.p.name)}</b><br>${esc([r.p.marke, ZP.TYPEN[ZP.planTyp(r.p)].name].filter(Boolean).join(", "))}</td><td>${r.dauer} s</td>${pl.personen > 1 ? `<td>${r.wer + 1}</td>` : ""}<td>${r.mit ? "gleichzeitig mit dem vorigen" : ""}${r.pool ? (r.mit ? "<br>" : "") + "alle " + r.takt + " s" : ""}${r.p.notiz ? "<br>" + esc(r.p.notiz) : ""}</td></tr>`).join("")}</tbody></table>
+    <table><thead><tr><th></th><th>Nr.</th><th>Anzünden um</th><th>Artikel</th><th>Dauer</th>${pl.personen > 1 ? "<th>Wer</th>" : ""}<th>Hinweis</th></tr></thead><tbody>${z.zeilen.map(r => `<tr><td><span class="box"></span></td><td class="t">${r.nr}</td><td class="t">${uhrzeit(new Date(t0 + r.zuenden * 1000))}</td><td><b>${r.pool ? r.e.anzahl + "× " : ""}${esc(r.p.name)}</b><br>${esc([r.p.marke, ZP.TYPEN[ZP.planTyp(r.p)].name].filter(Boolean).join(", "))}</td><td>${r.dauer} s</td>${pl.personen > 1 ? `<td>${r.wer + 1}</td>` : ""}<td>${r.mit ? (r.start > r.blockStart ? `${r.start - r.blockStart} s nach dem Start von ` : "gleichzeitig mit ") + `Nr. ${r.chef}` : ""}${r.pool ? (r.mit ? "<br>" : "") + "alle " + r.takt + " s" : ""}${r.p.notiz ? "<br>" + esc(r.p.notiz) : ""}</td></tr>`).join("")}</tbody></table>
     <h3>Sicherheit</h3><p>Abstand laut Verpackung einhalten, mindestens 8 Meter, bei Kategorie F3 mindestens 25 Meter. Mit ausgestrecktem Arm anzünden und nicht über den Artikel beugen. Versager nicht noch einmal anzünden: liegen lassen, dann in einen Eimer Wasser.</p>`;
 });
 
@@ -669,9 +730,9 @@ function pruefen(d) {
     if (zahl(q.wucht, 1, 5)) p.wucht = Math.round(zahl(q.wucht, 1, 5)); if (q.eigen) p.eigen = true; if (q.geaendert) p.geaendert = true; if (/^[\w-]{11}$/.test(q.link || "")) p.link = q.link; if (/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(q.foto || "")) p.foto = q.foto;
     bestand.push(p);
   }
-  const plaene = (Array.isArray(d.p) ? d.p : []).slice(0, 40).filter(x => x && Array.isArray(x.eintraege)).map(x => ({ id: kenn(x.id) || ZP.neueId(), name: txt(x.name, 40) || "Plan", start: /^\d\d:\d\d$/.test(x.start) ? x.start : "00:00", pause: ZP.clamp(Number(x.pause) || 0, 0, 60), lunte: ZP.clamp(Number(x.lunte) || 0, 0, 20), personen: ZP.clamp(Math.round(Number(x.personen)) || 1, 1, 3), stil: Object.hasOwn(ZP.STILE, x.stil) ? x.stil : undefined,
-    eintraege: x.eintraege.slice(0, 3000).filter(e => e && da.has(kenn(e.artikel))).map(e => { const n = { id: kenn(e.id) || ZP.neueId(), artikel: kenn(e.artikel), anzahl: Math.round(zahl(e.anzahl, 1, 5000) || 1), phase: txt(e.phase, 30) }; if (e.mit) n.mit = true; const v = Number(e.versatz); if (v && isFinite(v)) n.versatz = ZP.clamp(v, -60, 300); if (zahl(e.takt, 1, 60)) n.takt = zahl(e.takt, 1, 60); if (zahl(e.dauer, 1, 900)) n.dauer = zahl(e.dauer, 1, 900); return n; }) }));
-  plaene.forEach(ordnen);
+  const plaene = (Array.isArray(d.p) ? d.p : []).slice(0, 40).filter(x => x && Array.isArray(x.eintraege)).map(x => ({ id: kenn(x.id) || ZP.neueId(), name: txt(x.name, 40) || "Plan", start: /^\d\d:\d\d$/.test(x.start) ? x.start : "00:00", pause: ZP.clamp(Number(x.pause) || 0, 0, 60), lunte: ZP.clamp(Number(x.lunte) || 0, 0, 20), personen: ZP.clamp(Math.round(Number(x.personen)) || 1, 1, 3), stil: Object.hasOwn(ZP.STILE, x.stil) ? x.stil : undefined, leer: (Array.isArray(x.leer) ? x.leer : []).slice(0, 30).map(l => ({ name: txt(l && l.name, 30), pos: ZP.clamp(Math.round(Number(l && l.pos)) || 0, 0, 3000) })).filter(l => l.name),
+    eintraege: x.eintraege.slice(0, 3000).filter(e => e && da.has(kenn(e.artikel))).map(e => { const n = { id: kenn(e.id) || ZP.neueId(), artikel: kenn(e.artikel), anzahl: Math.round(zahl(e.anzahl, 1, 5000) || 1), phase: txt(e.phase, 30) }; if (e.mit) n.mit = true; if (e.mit && e.auto) n.auto = true; const v = Number(e.versatz); if (v && isFinite(v)) n.versatz = ZP.clamp(v, -60, 3600); if (zahl(e.takt, 1, 60)) n.takt = zahl(e.takt, 1, 60); if (zahl(e.dauer, 1, 900)) n.dauer = zahl(e.dauer, 1, 900); return n; }) }));
+  plaene.forEach(pl => ZP.zusammen(pl, ZP.gliedern(pl)));
   const haken = {}; for (const k of Object.keys(d.h || {}).slice(0, 300)) if (d.h[k]) haken[kenn(k)] = true;
   return { bestand, plaene, aktiv: plaene.some(p => p.id === d.a) ? d.a : (plaene[0] || {}).id || null, haken, eigene: (Array.isArray(d.e) ? d.e : []).slice(0, 100).map(e => ({ id: kenn(e && e.id) || ZP.neueId(), text: txt(e && e.text, 120) })).filter(e => e.text) };
 }
@@ -707,7 +768,7 @@ const TUN = {
   mehr: b => { menge(b.dataset.id, 1); if (blattNeu) blattNeu(); }, weniger: b => { menge(b.dataset.id, -1); if (blattNeu) blattNeu(); },
   beispiel: () => { const machen = () => { zu(); S.tab = "bestand"; aendern(() => { S.bestand = BEISPIEL.map(([id, n]) => Object.assign({}, KAT.get(id), { menge: n })); S.plaene = []; S.aktiv = null; S.live = null; }, "Beispiel geladen"); bilderMerken(); }; if (S.bestand.length) frage("Beispiel laden?", "Das Beispiel ersetzt deinen Bestand und deine Pläne.", "Beispiel laden", machen); else machen(); },
   "neuer-plan": zeigeVorschlag, "leerer-plan": () => { zu(); S.tab = "plan"; aendern(() => anlegen({}, "Mein Plan"), "Leerer Plan angelegt"); scrollTo(0, 0); },
-  planwahl: b => { S.aktiv = b.dataset.id; sichern(); zeichnen(); }, planmenue: zeigePlanMenue, planopt: zeigePlanOpt, eintrag: b => zeigeEintrag(b.dataset.id), dazu: b => dazu(b.dataset.id), drucken,
+  planwahl: b => { S.aktiv = b.dataset.id; sichern(); zeichnen(); }, planmenue: zeigePlanMenue, planopt: zeigePlanOpt, eintrag: b => zeigeEintrag(b.dataset.id), dazu: b => dazu(b.dataset.id), "ab-weg": b => aendern(() => { const pl = plan(), abs = ZP.gliedern(pl); abs.splice(+b.dataset.ab, 1); ZP.zusammen(pl, abs); }, "Abschnitt entfernt"), drucken,
   abspielen: () => { if (!himmel) return; if (himmel.laeuft) { himmel.stop(); himmel.beiZeit(himmel.t); } else himmel.start(); }, tempo: b => { tempo = { 1: 4, 4: 10, 10: 1 }[tempo]; if (himmel) himmel.tempo = tempo; b.textContent = "Tempo " + tempo + "×"; },
   live: () => liveStart(false), probe: () => liveStart(true), "live-zu": liveZu,
   "live-jetzt": () => {
@@ -750,7 +811,7 @@ function erneuern() {
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 // Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
-const FASSUNG = 8; // gleiche Zahl wie in sw.js
+const FASSUNG = 9; // gleiche Zahl wie in sw.js
 async function nachsehen() {
   try {
     const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
