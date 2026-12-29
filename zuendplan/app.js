@@ -246,8 +246,8 @@ function zeigeInfos(id, zurueck) {
 // Neue Artikel aus neu.js anbieten
 const neueArtikel = () => (NEU.stand && S.neuGesehen !== NEU.stand ? [...new Set(NEU.artikel)].filter(id => KAT.has(id) && !artikel(id)) : []);
 function zeigeNeue() {
-  const l = neueArtikel().map(id => KAT.get(id)), zahl = new Map(l.map(p => [p.id, 1])); if (!l.length) return;
-  blatt(`${kopf("Neu für deinen Bestand")}<div class="blattinhalt"><p class="leise" style="margin-bottom:12px">Stell ein, wie viele Packungen du hast. Was du nicht hast, stellst du auf 0.</p><div class="karten">${l.map(p => `<div class="artikel">${bildHtml(p)}<span class="info"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)}</span></span>${stufe(p.id, 1, "")}</div>`).join("")}</div></div>
+  const l = neueArtikel().map(id => KAT.get(id)), zahl = new Map(l.map(p => [p.id, (NEU.mengen || {})[p.id] || 1])); if (!l.length) return;
+  blatt(`${kopf("Neu für deinen Bestand")}<div class="blattinhalt"><p class="leise" style="margin-bottom:12px">Stell ein, wie viele Packungen du hast. Was du nicht hast, stellst du auf 0.</p><div class="karten">${l.map(p => `<div class="artikel">${bildHtml(p)}<span class="info"><span class="name">${esc(p.name)}</span><span class="meta">${metaText(p)}</span></span>${stufe(p.id, zahl.get(p.id), "")}</div>`).join("")}</div></div>
     <div class="blattfuss"><button class="k haupt breit" id="n-rein">In den Bestand</button></div>`);
   stufen(Object.fromEntries(l.map(p => [p.id, [0, 999, 1]])), (id, n) => zahl.set(id, n), id => zahl.get(id));
   $("#n-rein").onclick = () => { zu(); aendern(() => { l.forEach(p => { if (zahl.get(p.id)) S.bestand.push(Object.assign({}, p, { menge: zahl.get(p.id) })); }); S.neuGesehen = NEU.stand; }, l.some(p => zahl.get(p.id)) ? "Übernommen" : "Nichts übernommen"); bilderMerken(); };
@@ -749,7 +749,7 @@ function erneuern() {
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 // Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
-const FASSUNG = 5; // gleiche Zahl wie in sw.js
+const FASSUNG = 6; // gleiche Zahl wie in sw.js
 async function nachsehen() {
   try {
     const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
