@@ -749,7 +749,7 @@ function erneuern() {
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 // Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
-const FASSUNG = 6; // gleiche Zahl wie in sw.js
+const FASSUNG = 7; // gleiche Zahl wie in sw.js
 async function nachsehen() {
   try {
     const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
