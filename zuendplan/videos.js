@@ -204,4 +204,15 @@ weco-poison XKEyCHB10So
 weco-powerflash pkaHD_gZCaE
 weco-rowdy 2GhBn9eAwZc
 weco-witchmaster F9AFOTzHMcE
+riakeo-qi-lin 1EOMS1KAg74
+riakeo-zhu-que WufI51eDYB8
+riakeo-kun-peng rf551Rmi_54
+riakeo-qing-long e9jfYI8b-Lk
+srpyro-danger-hobby-nitro OdS7V_Q2eqQ
+srpyro-energy BdzBxmN_Fbw
+iskra-aniol qgNwmxYmT9k
+iskra-skarb uu6MKSgoNyk
+startrade-alfa-one uJrNMusc8Q0
+startrade-charlie-one C3lETDmYHkU
+piromax-bazooka-d KZEFPJa5i_s
 `.trim().split("\n").map(z => z.split(" ")));

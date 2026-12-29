@@ -1,7 +1,7 @@
 // Produktliste. Quellen (abgerufen am 23.12.2026): Herstellerseiten weco.de, comet-feuerwerk.de, nico-europe.com,
 // Produktseiten von aldi-sued.de und lidl.de, Angebotsseite kaufland.de, Prospekt-Übersichten auf drohnen.de,
 // thomas-philipps.de, kaufda.de, talfeuerwerk.de, nord-feuerwerk.de, neumann-feuerwerk-mv.de, feuerwerksvitrine.de,
-// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com und discounterfeuerwerk.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
+// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com discounterfeuerwerk.de, shop.roeder-feuerwerk.de, modernart-fireworks.at, pyrodealer.de, startrade-pyro.de und pyrondo.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
 // Bilder werden nicht kopiert, sondern direkt beim Hersteller oder Händler geladen.
 "use strict";
 (() => {
@@ -12,6 +12,7 @@
     A: "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/",
     J: "https://jorge.pl/content/product/", P: "https://pyrotechnik-brunner.de/files/merconisfiles/themes/theme10/productImages/",
     F: "https://funke-store.com/wp-content/uploads/", B: "https://discounterfeuerwerk.de/api/products/",
+    O: "https://modernart-fireworks.at/wp-content/uploads/", Y: "https://pyrodealer.de/media/", R: "https://shop.roeder-feuerwerk.de/media/", S: "https://www.startrade-pyro.de/cdn/shop/files/",
   };
   const TYP = { ba: "batterie", ve: "verbund", ra: "rakete", si: "singleshot", bo: "boeller", fo: "fontaene", ro: "roemisch", so: "sortiment", sn: "sonstiges" };
   // Name | Marke | Typ | Stück je Packung | Schuss je Stück | Brenndauer s je Stück | Kaliber mm | Höhe m | NEM g je Packung | Preis € | Händler | Farben | Bild | Zusatz (rN = N Raketen enthalten)
@@ -612,6 +613,17 @@ Knister Fister|Feuerwerk Depot Nord|ba|1|36|25|25||500|29.99|Fachhandel|k|Dea/3e
 Napad|Iskra|ve|1|56|34|25||990|72.95|Fachhandel||T2024/02/Iskra-Napad.jpg
 Imperio|Riakeo|ba|1|20|30|30||420|30.95|Fachhandel|or|T2026/10/Riakeo-Imperio.jpg
 Velion|Riakeo|ve|1|100|60|25|40|1336|104.95|Fachhandel|o|T2026/10/Riakeo-Velion.jpg
+Qi Lin|Riakeo|ba|1|20|35|36|50|760|47.95|Fachhandel|orw|T2026/02/Riakeo-Qi-Lin.jpg
+Zhu Que|Riakeo|ba|1|20|35|36|50|760|49.95|Fachhandel|orgv|O2026/08/Zhu-Que_RK25200-2-510x510.png
+Kun Peng|Riakeo|ba|1|20|35|36||760|47.95|Fachhandel|o|T2026/02/Riakeo-Kun-Peng.jpg
+Qing Long|Riakeo|ba|1|20|35|36||800|53.00|Fachhandel|wk|O2026/08/Qing-Long_RK25203-2-510x510.png
+Danger Hobby Nitro|SRPyro|ba|1|19|40|38|55|756|52.95|Fachhandel||Y08/74/a5/1742152359/CLE4419.webp
+Energy|SRPyro|ba|1|9|20|38||358|29.95|Fachhandel||T2025/02/SRPYRO-Energy.jpg
+Aniol|Iskra|ve|1|103|41|20|40|988|74.95|Fachhandel|ovw|T2025/11/Iskra-Aniol.jpg
+Skarb|Iskra|ve|1|100|38|18||767|47.99|Fachhandel|obrw|Vimg_5768.jpg
+Alfa One|Startrade|ba|1|25|53|45|40|1000|89.90|Fachhandel|o|S0302384.jpg?v=1774872790&width=600
+Charlie One|Startrade|ba|1|25|53|45|65|1000|109.99|Fachhandel|o|S0302388.jpg?v=1774873240&width=600
+Bazooka D|Piromax|ra|1|1|10|75|90|168|17.50|Fachhandel|ogr|R6b/2d/d1/1792748003/piromax-feuerwerk-bazooka-d_1.jpg
 `;
   const num = s => (s === undefined || s === "" ? null : Number(s));
   const slug = s => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
