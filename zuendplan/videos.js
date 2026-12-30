@@ -215,4 +215,7 @@ iskra-skarb uu6MKSgoNyk
 startrade-alfa-one uJrNMusc8Q0
 startrade-charlie-one C3lETDmYHkU
 piromax-bazooka-d KZEFPJa5i_s
+srpyro-gold-crown-75-mm i-BSiJAph7A
+lonestar-v1-raketenset 4RgiOGzva1g
+funke-bomben-raketen-fr50-mix i8MERFW8enM
 `.trim().split("\n").map(z => z.split(" ")));

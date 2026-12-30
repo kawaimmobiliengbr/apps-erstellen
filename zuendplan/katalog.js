@@ -1,7 +1,7 @@
 // Produktliste. Quellen (abgerufen am 23.12.2026): Herstellerseiten weco.de, comet-feuerwerk.de, nico-europe.com,
 // Produktseiten von aldi-sued.de und lidl.de, Angebotsseite kaufland.de, Prospekt-Übersichten auf drohnen.de,
 // thomas-philipps.de, kaufda.de, talfeuerwerk.de, nord-feuerwerk.de, neumann-feuerwerk-mv.de, feuerwerksvitrine.de,
-// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com discounterfeuerwerk.de, shop.roeder-feuerwerk.de, modernart-fireworks.at, pyrodealer.de, startrade-pyro.de und pyrondo.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
+// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com discounterfeuerwerk.de, shop.roeder-feuerwerk.de, modernart-fireworks.at, pyrodealer.de, startrade-pyro.de, pyrondo.de und srpyro.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
 // Bilder werden nicht kopiert, sondern direkt beim Hersteller oder Händler geladen.
 "use strict";
 (() => {
@@ -12,7 +12,7 @@
     A: "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/",
     J: "https://jorge.pl/content/product/", P: "https://pyrotechnik-brunner.de/files/merconisfiles/themes/theme10/productImages/",
     F: "https://funke-store.com/wp-content/uploads/", B: "https://discounterfeuerwerk.de/api/products/",
-    O: "https://modernart-fireworks.at/wp-content/uploads/", Y: "https://pyrodealer.de/media/", R: "https://shop.roeder-feuerwerk.de/media/", S: "https://www.startrade-pyro.de/cdn/shop/files/",
+    O: "https://modernart-fireworks.at/wp-content/uploads/", Y: "https://pyrodealer.de/media/", R: "https://shop.roeder-feuerwerk.de/media/", S: "https://www.startrade-pyro.de/cdn/shop/files/", Q: "https://www.srpyro.de/obchod_homedir/data/",
   };
   const TYP = { ba: "batterie", ve: "verbund", ra: "rakete", si: "singleshot", bo: "boeller", fo: "fontaene", ro: "roemisch", so: "sortiment", sn: "sonstiges" };
   // Name | Marke | Typ | Stück je Packung | Schuss je Stück | Brenndauer s je Stück | Kaliber mm | Höhe m | NEM g je Packung | Preis € | Händler | Farben | Bild | Zusatz (rN = N Raketen enthalten)
@@ -624,6 +624,9 @@ Skarb|Iskra|ve|1|100|38|18||767|47.99|Fachhandel|obrw|Vimg_5768.jpg
 Alfa One|Startrade|ba|1|25|53|45|40|1000|89.90|Fachhandel|o|S0302384.jpg?v=1774872790&width=600
 Charlie One|Startrade|ba|1|25|53|45|65|1000|109.99|Fachhandel|o|S0302388.jpg?v=1774873240&width=600
 Bazooka D|Piromax|ra|1|1|10|75|90|168|17.50|Fachhandel|ogr|R6b/2d/d1/1792748003/piromax-feuerwerk-bazooka-d_1.jpg
+Gold Crown 75 mm|SRPyro|ra|1|1|15|75|50|176|20.00|Fachhandel|o|Q4186/obrazky/CLE2597-3-3D.png
+V1 Raketenset|Lonestar|ra|6|1|||60|300|34.95|Fachhandel|orgwb|R27/ec/cd/1773842938/v1-raketenset-lonestar.webp
+Bomben-Raketen FR50-Mix|Funke|ra|6|1|||70|320|34.95|Fachhandel|ogrbvwk|R51/60/18/1792747888/funke-fireworks-bombenraketen-fr50-mix_1.jpg
 `;
   const num = s => (s === undefined || s === "" ? null : Number(s));
   const slug = s => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
