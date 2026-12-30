@@ -233,7 +233,7 @@ function zeigeInfos(id, zurueck) {
   blatt(`${kopf(esc(p.name), !!zurueck)}<div class="blattinhalt">
     <div class="held" style="${farbe(p)}">${bildHtml(p, true)}</div>
     <p class="leise" style="margin-top:12px">${[ZP.TYPEN[p.typ].name, p.marke && "von " + esc(p.marke)].filter(Boolean).join(" ")} ${wuchtHtml(p)}</p>
-    <div class="werte">${sort ? "" : (["batterie", "verbund", "roemisch"].includes(p.typ) ? wert(w.schuss, "", "Schuss", g.schuss) : "") + (pool ? "" : wert(w.dauer, "&nbsp;s", "Brenndauer", g.dauer)) + (["boeller", "fontaene", "sonstiges"].includes(p.typ) ? "" : wert(w.kaliber, "&nbsp;mm", "Kaliber", g.kaliber)) + (p.typ === "boeller" ? "" : wert(w.hoehe, "&nbsp;m", "Höhe", g.hoehe))}${p.teile > 1 ? wert(p.teile, "", sort ? "Teile" : "Stück pro Packung") : ""}${p.raketen ? wert(p.raketen, "", "Raketen dabei") : ""}</div>
+    <div class="werte">${sort ? "" : (["batterie", "verbund", "roemisch"].includes(p.typ) ? wert(w.schuss, "", "Schuss", g.schuss) : "") + (pool ? "" : wert(w.dauer, "&nbsp;s", "Brenndauer", g.dauer)) + (["boeller", "fontaene", "sonstiges"].includes(p.typ) || (p.typ === "rakete" && g.kaliber) ? "" : wert(w.kaliber, "&nbsp;mm", "Kaliber", g.kaliber)) + (p.typ === "boeller" ? "" : wert(w.hoehe, "&nbsp;m", "Höhe", g.hoehe))}${p.teile > 1 ? wert(p.teile, "", sort ? "Teile" : "Stück pro Packung") : ""}${p.raketen ? wert(p.raketen, "", "Raketen dabei") : ""}</div>
     <a class="video" href="${esc(videoUrl(p))}" target="_blank" rel="noopener noreferrer"><span class="vorschau">${v ? `<img src="https://i.ytimg.com/vi/${esc(v)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer">` : ""}${icon("play")}</span><span style="min-width:0"><b>${v ? "Video ansehen" : "Video suchen"}</b><span class="leise klein">${v ? "Öffnet YouTube" : "Hier ist noch keins hinterlegt. Öffnet die Suche auf YouTube."}</span></span></a>
     ${v ? `<p class="klein" style="margin:0 2px"><a style="display:inline-block;padding:11px 0" href="${esc(videoSuche(p))}" target="_blank" rel="noopener noreferrer">Mehr Videos zu ${esc(p.name)} suchen</a></p>` : ""}
     <dl class="angaben">${zeile("Farben", farben && `<span class="punkte">${farben}</span>`)}${zeile("Explosivstoff (NEM)", sort && g.nem ? "" : `${g.nem ? "≈&nbsp;" : ""}${nf(w.nem * w.teile)}&nbsp;g pro Packung`)}${zeile("Preis", p.preis && `ca. ${p.preis.toLocaleString("de-DE", { minimumFractionDigits: 2 })}&nbsp;€`)}${zeile("Gibt es bei", esc(p.haendler))}
@@ -811,7 +811,7 @@ function erneuern() {
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 // Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
-const FASSUNG = 9; // gleiche Zahl wie in sw.js
+const FASSUNG = 10; // gleiche Zahl wie in sw.js
 async function nachsehen() {
   try {
     const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
