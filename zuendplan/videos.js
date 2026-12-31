@@ -218,4 +218,14 @@ piromax-bazooka-d KZEFPJa5i_s
 srpyro-gold-crown-75-mm i-BSiJAph7A
 lonestar-v1-raketenset 4RgiOGzva1g
 funke-bomben-raketen-fr50-mix i8MERFW8enM
+argento-zirkonia Q_6O96HQRvQ
+funke-snowblind-25s EYROfnvQrxk
+argento-hysteria pdWeKCkPOJE
+argento-flora qBMr_XWGVow
+argento-hydra Wrh3517RX7I
+blackboxx-schwarze-witwe lEJd4ykQsbw
+blackboxx-ladykiller DNdugfnJoJM
+gaoo-fluffy-willow wJKqX7fGmck
+funke-brokat-pastell rHcHjAhZ52s
+srpyro-kickboxer 6CVhsFaxmMc
 `.trim().split("\n").map(z => z.split(" ")));

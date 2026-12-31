@@ -96,9 +96,9 @@ function tab(t) { $("#hinweis").hidden = true; S.tab = t; sichern(); zeichnen();
 
 // ---------- Bestand ----------
 function zeigeBestand(m) {
-  const n = neueArtikel().map(id => KAT.get(id).name), neues = n.length ? `<div class="tipp"><span><b>${mehr(n.length, "neuer Artikel", "neue Artikel")} für dich:</b> ${esc(n.slice(0, 4).join(", "))}${n.length > 4 ? ` und ${n.length - 4} weitere` : ""}</span><div class="reihe"><button class="k haupt" data-a="neue">Ansehen und übernehmen</button><button class="k" data-a="neue-weg">Nicht jetzt</button></div></div>` : "";
+  const n = neueArtikel().map(id => KAT.get(id).name), neues = n.length ? `<div class="tipp"><span><b>${mehr(n.length, "neuer Artikel", "neue Artikel")} für dich:</b> ${esc(n.slice(0, 4).join(", "))}${n.length > 4 ? ` und ${n.length - 4} weitere` : ""}</span><div class="reihe"><button class="k haupt" data-a="neue">Ansehen und übernehmen</button><button class="k" data-a="neue-weg">Nicht jetzt</button></div></div>` : "", oben = planTipp();
   if (!S.bestand.length) {
-    m.innerHTML = `<div class="titelzeile"><div><h1>Bestand</h1></div></div>${neues}
+    m.innerHTML = `<div class="titelzeile"><div><h1>Bestand</h1></div></div>${oben}${neues}
       <div class="leer"><h2>Was hast du dieses Jahr da?</h2>
       <p>Such deine Batterien, Raketen, Böller und Bombenrohre in der Liste mit ${KATALOG.length} Artikeln. Schusszahl, Brenndauer und Bild kommen automatisch mit. Was fehlt, trägst du selbst ein.</p>
       <div class="reihe"><button class="k haupt" data-a="katalog">${icon("suche")}Artikel suchen</button><button class="k" data-a="eigener">Selbst eintragen</button></div>
@@ -109,7 +109,7 @@ function zeigeBestand(m) {
   let h = `<div class="titelzeile"><div><h1>Bestand</h1><p class="leise">${mehr(S.bestand.length, "Artikel", "Artikel")}, rund ${nf(schuss)} Schuss</p></div>
     <div class="reihe"><button class="k haupt" data-a="katalog">${icon("suche")}Artikel suchen</button><button class="k" data-a="eigener">Selbst eintragen</button></div></div>`;
   const pl = plan(), drin = pl ? ZP.verplant(pl) : new Map();
-  h += neues;
+  h += oben + neues;
   if (!pl) h += `<div class="tipp"><span>Alles eingetragen? Dann lass dir daraus einen Zündplan vorschlagen.</span><button class="k haupt" data-a="neuer-plan">Zündplan erstellen</button></div>`;
   for (const typ of Object.keys(ZP.TYPEN)) {
     const l = S.bestand.filter(p => p.typ === typ); if (!l.length) continue;
@@ -254,6 +254,39 @@ function zeigeNeue() {
   stufen(Object.fromEntries(l.map(p => [p.id, [0, 999, 1]])), (id, n) => zahl.set(id, n), id => zahl.get(id));
   $("#n-rein").onclick = () => { zu(); aendern(() => { l.forEach(p => { if (zahl.get(p.id)) S.bestand.push(Object.assign({}, p, { menge: zahl.get(p.id) })); }); S.neuGesehen = NEU.stand; }, l.some(p => zahl.get(p.id)) ? "Übernommen" : "Nichts übernommen"); bilderMerken(); };
 }
+// Fertigen Zündplan aus neu.js anbieten. Fehlende Artikel kommen in den Bestand, vorhandene Mengen werden nur erhöht.
+const neuerPlan = () => (NEU.plan && S.planGesehen !== NEU.plan.stand ? NEU.plan : null);
+const planTipp = () => { const n = neuerPlan(); return n ? `<div class="tipp"><span><b>Dein ${esc(n.name)} ist fertig.</b> Schau ihn dir an und übernimm ihn als Zündplan.</span><div class="reihe"><button class="k haupt" data-a="neuer-fertigplan">Plan ansehen</button><button class="k" data-a="fertigplan-weg">Nicht jetzt</button></div></div>` : ""; };
+function planBauen(n, personen) {
+  const schlicht = t => t.toLowerCase().replace(/[^a-z0-9äöüß]/g, ""), best = S.bestand.map(p => Object.assign({}, p)), neu = [], mehrVon = [], zahl = new Map();
+  const ablauf = n.ablauf.map(([name, ...g]) => [name, g.map(x => x.split(" + ").filter(id => KAT.has(id)))]);
+  ablauf.forEach(a => a[1].flat().forEach(id => zahl.set(id, (zahl.get(id) || 0) + 1)));
+  const ist = new Map();
+  for (const [id, z] of zahl) {
+    const k = KAT.get(id);
+    // auch selbst eingetragene Artikel mit gleichem Namen zählen, damit nichts doppelt im Bestand steht
+    let p = best.find(x => x.id === id) || best.find(x => x.eigen && !ZP.istPool(x) && [k.name, k.marke + k.name].some(y => schlicht(y) === schlicht(x.name)));
+    const menge = Math.ceil(z / (p || k).teile || 1);
+    if (!p) { p = Object.assign({}, k, { menge }); best.push(p); neu.push(p); }
+    else if (ZP.vorrat(p) < z) { p.menge = menge; mehrVon.push(p); }
+    ist.set(id, p.id);
+  }
+  const pl = { personen, pause: n.pause, lunte: n.lunte, eintraege: ablauf.flatMap(([phase, gruppen]) => gruppen.flatMap(g => g.map((id, i) => Object.assign({ id: ZP.neueId(), artikel: ist.get(id), anzahl: 1, phase }, i && personen > 1 ? { mit: true } : {})))) };
+  const m = new Map(best.map(p => [p.id, p])); ZP.ausgleichen(pl, m);
+  return { best, neu, mehrVon, pl, m, z: ZP.zeitplan(pl, m) };
+}
+function zeigeNeuenPlan(personen) {
+  const n = NEU.plan; if (!n) return;
+  const b = [1, 2].map(x => planBauen(n, x)), wahl = personen || n.personen, v = b[wahl - 1], namen = l => esc(l.map(p => p.name).join(", "));
+  blatt(`${kopf(esc(n.name))}<div class="blattinhalt"><p class="leise">${mehr(v.pl.eintraege.length, "Zündung", "Zündungen")}, Beginn 0:00 Uhr. Umstellen kannst du nach dem Übernehmen alles.</p>
+    <div class="feld"><span>Wie viele Personen zünden?</span><div class="wahl" id="np-pers">${b.map((x, i) => `<button type="button" data-n="${i + 1}" class="${wahl === i + 1 ? "an" : ""}" aria-pressed="${wahl === i + 1}">${i ? "Zu zweit" : "Allein"}, ${Math.round(x.z.dauer / 60)} Min.</button>`).join("")}</div></div>
+    <p class="leise klein">${wahl > 1 ? "Ihr zündet meist zwei Artikel gleichzeitig, jeder einen. Das nächste Paar kommt erst, wenn das letzte fertig ist." : "Allein zündest du alles nacheinander, deshalb dauert es länger."}</p>
+    ${ZP.gliedern(v.pl).map(a => `<h3 class="phase">${esc(a.name)}</h3><ul class="planvorschau">${a.gruppen.map(g => `<li><b>${mmss(v.z.zeilen.find(r => r.e === g[0]).start)}</b><span>${g.map(e => esc(v.m.get(e.artikel).name)).join(" + ")}</span></li>`).join("")}</ul>`).join("")}
+    ${v.neu.length ? `<p class="leise klein" style="margin-top:14px"><b>Kommt neu in den Bestand:</b> ${namen(v.neu)}</p>` : ""}${v.mehrVon.length ? `<p class="leise klein" style="margin-top:8px"><b>Anzahl wird erhöht:</b> ${esc(v.mehrVon.map(p => `${p.name} auf ${p.menge}`).join(", "))}</p>` : ""}
+    </div><div class="blattfuss"><button class="k haupt breit" id="np-rein">Plan übernehmen</button></div>`);
+  $("#np-pers").onclick = e => { const x = e.target.closest("[data-n]"); if (!x) return; const y = $("#blatt .blattinhalt").scrollTop; zeigeNeuenPlan(+x.dataset.n); $("#blatt .blattinhalt").scrollTop = y; };
+  $("#np-rein").onclick = () => { zu(); S.tab = "plan"; aendern(() => { S.bestand = v.best; anlegen(v.pl, n.name); S.planGesehen = n.stand; }, "Plan übernommen"); bilderMerken(); scrollTo(0, 0); };
+}
 // Angaben, die in der Liste später dazugekommen sind, auch bei schon eingetragenen Artikeln nachtragen
 function auffrischen() {
   for (const p of S.bestand) { const k = KAT.get(p.id); if (!k) continue; p.bild = k.bild; if (!p.geaendert) for (const n of ["schuss", "dauer", "kaliber", "hoehe", "nem", "preis", "haendler", "farben"]) if (p[n] === null || p[n] === undefined || p[n] === "") p[n] = k[n]; }
@@ -335,7 +368,7 @@ async function bilderMerken() {
 function zeigePlan(m) {
   const pl = plan();
   if (!pl) {
-    m.innerHTML = `<div class="titelzeile"><h1>Zündplan</h1></div><div class="leer"><h2>${S.bestand.length ? "Wie soll dein Feuerwerk werden?" : "Erst der Bestand, dann der Plan"}</h2>
+    m.innerHTML = `<div class="titelzeile"><h1>Zündplan</h1></div>${planTipp()}<div class="leer"><h2>${S.bestand.length ? "Wie soll dein Feuerwerk werden?" : "Erst der Bestand, dann der Plan"}</h2>
       <p>${S.bestand.length ? "Die App schlägt dir eine Reihenfolge mit Zeiten vor. Danach kannst du alles umstellen. Oder du fängst mit einem leeren Plan an." : "Trag zuerst ein, was du an Feuerwerk hast. Daraus entsteht dann der Zündplan."}</p>
       <div class="reihe">${S.bestand.length ? `<button class="k haupt" data-a="neuer-plan">Vorschlag machen lassen</button><button class="k" data-a="leerer-plan">Selbst zusammenstellen</button>` : `<button class="k haupt" data-a="katalog">Artikel suchen</button>`}</div></div>`;
     return;
@@ -351,7 +384,7 @@ function zeigePlan(m) {
   const zeilen = new Map(z.zeilen.map(r => [r.e.id, r]));
   const liste = ZP.gliedern(pl).map((a, i) => `<section class="abschnitt" data-ab="${i}">${a.name ? `<h3 class="phase">${esc(a.name)}</h3>` : ""}<ol class="ablauf">${a.gruppen.flat().map(e => (zeilen.has(e.id) ? zeile(zeilen.get(e.id)) : "")).join("")}</ol>${a.gruppen.length ? "" : `<div class="leerplatz"><span>Leer. Zieh hier etwas hinein.</span><button class="textknopf" data-a="ab-weg" data-ab="${i}" aria-label="Abschnitt ${esc(a.name)} entfernen">Entfernen</button></div>`}</section>`).join("");
   const rest = S.bestand.map(p => [p, ZP.vorrat(p) - (drin.get(p.id) || 0)]).filter(x => x[1] > 0);
-  m.innerHTML = `<div class="titelzeile"><div><h1>Zündplan</h1><p class="leise">${esc(pl.name)}</p></div><div class="reihe"><button class="k haupt" data-a="neuer-plan">Neuer Plan</button><button class="k" data-a="planmenue">Plan verwalten</button></div></div>
+  m.innerHTML = `<div class="titelzeile"><div><h1>Zündplan</h1><p class="leise">${esc(pl.name)}</p></div><div class="reihe"><button class="k haupt" data-a="neuer-plan">Neuer Plan</button><button class="k" data-a="planmenue">Plan verwalten</button></div></div>${planTipp()}
     ${S.plaene.length > 1 ? `<div class="chips" style="margin-bottom:13px">${S.plaene.map(x => `<button class="chip ${x.id === pl.id ? "an" : ""}" data-a="planwahl" data-id="${x.id}">${esc(x.name)}</button>`).join("")}</div>` : ""}
     <div class="plangitter"><div class="seite">
       <div class="himmel"><canvas id="himmel" role="img" aria-label="Die ganze Show als Langzeitbelichtung"></canvas><div class="was" id="was"></div>
@@ -384,7 +417,7 @@ function anlegen(teil, name) {
 let wunsch = { stil: "finale", personen: 1, maxMin: 0 };
 function zeigeVorschlag() {
   if (!S.bestand.length) { hinweis("Trag zuerst deinen Bestand ein."); tab("bestand"); return; }
-  blatt(`${kopf("Neuer Zündplan")}<div class="blattinhalt" id="vw"></div><div class="blattfuss"><div class="reihe"><button class="k" data-a="leerer-plan">Leer anfangen</button><button class="k haupt" id="los">Plan erstellen</button></div></div>`);
+  blatt(`${kopf("Neuer Zündplan")}<div class="blattinhalt">${NEU.plan ? `<button class="k breit" data-a="neuer-fertigplan" style="margin-bottom:14px">Fertiger Plan: ${esc(NEU.plan.name)}</button>` : ""}<div id="vw"></div></div><div class="blattfuss"><div class="reihe"><button class="k" data-a="leerer-plan">Leer anfangen</button><button class="k haupt" id="los">Plan erstellen</button></div></div>`);
   const neu = () => {
     const m = artikelMap(), l = Object.fromEntries(Object.keys(ZP.STILE).map(s => [s, ZP.zeitplan(ZP.vorschlag(S.bestand, Object.assign({}, wunsch, { stil: s })), m)]));
     $("#vw").innerHTML = `<div class="feld"><span>Wie viele Personen zünden?</span><div class="wahl" id="pers">${[1, 2, 3].map(n => `<button type="button" data-n="${n}" class="${wunsch.personen === n ? "an" : ""}">${n}</button>`).join("")}</div></div>
@@ -764,7 +797,7 @@ function zeigeDaten() {
 
 // ---------- Klicks ----------
 const TUN = {
-  zu: b => schliessen(b.closest("dialog")), katalog: () => zeigeKatalog(), eigener: b => zeigeArtikel(null, b.dataset.name), infos: b => { const t = b.closest("#treffer"); if (t) suche.y = t.scrollTop; zeigeInfos(b.dataset.id, t && (() => zeigeKatalog(true))); }, neue: zeigeNeue, "neue-weg": () => aendern(() => { S.neuGesehen = NEU.stand; }, "Ausgeblendet"),
+  zu: b => schliessen(b.closest("dialog")), katalog: () => zeigeKatalog(), eigener: b => zeigeArtikel(null, b.dataset.name), infos: b => { const t = b.closest("#treffer"); if (t) suche.y = t.scrollTop; zeigeInfos(b.dataset.id, t && (() => zeigeKatalog(true))); }, neue: zeigeNeue, "neuer-fertigplan": () => zeigeNeuenPlan(), "fertigplan-weg": () => aendern(() => { S.planGesehen = NEU.plan.stand; }, "Ausgeblendet"), "neue-weg": () => aendern(() => { S.neuGesehen = NEU.stand; }, "Ausgeblendet"),
   mehr: b => { menge(b.dataset.id, 1); if (blattNeu) blattNeu(); }, weniger: b => { menge(b.dataset.id, -1); if (blattNeu) blattNeu(); },
   beispiel: () => { const machen = () => { zu(); S.tab = "bestand"; aendern(() => { S.bestand = BEISPIEL.map(([id, n]) => Object.assign({}, KAT.get(id), { menge: n })); S.plaene = []; S.aktiv = null; S.live = null; }, "Beispiel geladen"); bilderMerken(); }; if (S.bestand.length) frage("Beispiel laden?", "Das Beispiel ersetzt deinen Bestand und deine Pläne.", "Beispiel laden", machen); else machen(); },
   "neuer-plan": zeigeVorschlag, "leerer-plan": () => { zu(); S.tab = "plan"; aendern(() => anlegen({}, "Mein Plan"), "Leerer Plan angelegt"); scrollTo(0, 0); },
@@ -811,7 +844,7 @@ function erneuern() {
   neuUhr = setTimeout(() => { if (beschaeftigt() || Date.now() - (sessionStorage.neugeladen || 0) < 60000) return erneuern(); try { sessionStorage.neugeladen = Date.now(); } catch (_) { return; } location.reload(); }, 1500);
 }
 // Die Nachricht vom Service Worker kann beim Laden verloren gehen, und manchmal bleibt der neue in der Warteschlange hängen. Deshalb schaut die Seite selbst nach.
-const FASSUNG = 10; // gleiche Zahl wie in sw.js
+const FASSUNG = 11; // gleiche Zahl wie in sw.js
 async function nachsehen() {
   try {
     const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
