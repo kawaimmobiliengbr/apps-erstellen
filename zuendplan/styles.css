@@ -246,3 +246,6 @@ input[type=checkbox]:checked::after { content: ""; width: 7px; height: 13px; bor
   #druck table { width: 100%; border-collapse: collapse; margin-top: 3mm; } #druck th { text-align: left; font-size: 9pt; border-bottom: 1.5pt solid #000; padding: 1mm 2mm; }
   #druck td { border-bottom: .5pt solid #999; padding: 1.8mm 2mm; vertical-align: top; } #druck tr { break-inside: avoid; } #druck .t { font: 800 15pt var(--kopf); white-space: nowrap; } #druck .box { width: 5mm; height: 5mm; border: 1pt solid #000; display: inline-block; }
 }
+.planvorschau { list-style: none; margin: 0 0 4px; padding: 0; }
+.planvorschau li { display: grid; grid-template-columns: 50px 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--linie); }
+.planvorschau li:first-child { border-top: 0; }

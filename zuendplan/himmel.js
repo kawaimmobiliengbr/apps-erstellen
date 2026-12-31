@@ -96,7 +96,7 @@
       this.dorf(boden);
       g.fillStyle = "#a9add6"; g.font = "600 11px 'Instrument Sans', system-ui, sans-serif"; g.textBaseline = "middle";
       const min = this.dauer / 60, schritt = min > 24 ? 5 : min > 12 ? 2 : 1;
-      if (this.dauer) for (let m = 0; m <= min; m += schritt) { const x = X(m * 60); if (x > w - 34 && m) break; g.fillRect(x, boden, 1, 5); g.textAlign = m ? "center" : "left"; g.fillText(m + (m ? "" : " min"), x + (m ? 0 : 3), h - 9); }
+      if (this.dauer) for (let m = 0; m <= min; m += schritt) { const x = X(m * 60); if (x > w - 34 && m) break; if (m && x < X(0) + 42) continue; g.fillRect(x, boden, 1, 5); g.textAlign = m ? "center" : "left"; g.fillText(m + (m ? "" : " min"), x + (m ? 0 : 3), h - 9); }
     }
     filmBild() {
       const g = this.g, { w, h } = this, boden = h - 24, mass = h / 240, t = this.t, breit = Math.min(w, h * 2.4), links = (w - breit) / 2;

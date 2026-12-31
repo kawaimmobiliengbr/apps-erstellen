@@ -1,7 +1,7 @@
 // Produktliste. Quellen (abgerufen am 23.12.2026): Herstellerseiten weco.de, comet-feuerwerk.de, nico-europe.com,
 // Produktseiten von aldi-sued.de und lidl.de, Angebotsseite kaufland.de, Prospekt-Übersichten auf drohnen.de,
 // thomas-philipps.de, kaufda.de, talfeuerwerk.de, nord-feuerwerk.de, neumann-feuerwerk-mv.de, feuerwerksvitrine.de,
-// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com discounterfeuerwerk.de, shop.roeder-feuerwerk.de, modernart-fireworks.at, pyrodealer.de, startrade-pyro.de, pyrondo.de und srpyro.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
+// pyro-depot.de und feuerwerk-outlet.de, seit 26.12. auch jorge.pl, shop.ahlers-pyrotechnik.de und pyrotechnik-brunner.de, seit 29.12. funke-store.com, tmccraft.com discounterfeuerwerk.de, neumann-feuerwerk.de, shop.roeder-feuerwerk.de, modernart-fireworks.at, pyrodealer.de, startrade-pyro.de, pyrondo.de und srpyro.de. Leere Felder waren dort nicht angegeben; die App schätzt sie und kennzeichnet das mit „≈“.
 // Bilder werden nicht kopiert, sondern direkt beim Hersteller oder Händler geladen.
 "use strict";
 (() => {
@@ -12,7 +12,7 @@
     A: "https://dm.emea.cms.aldi.cx/is/image/aldiprodeu/product/jpg/scaleWidth/500/",
     J: "https://jorge.pl/content/product/", P: "https://pyrotechnik-brunner.de/files/merconisfiles/themes/theme10/productImages/",
     F: "https://funke-store.com/wp-content/uploads/", B: "https://discounterfeuerwerk.de/api/products/",
-    O: "https://modernart-fireworks.at/wp-content/uploads/", Y: "https://pyrodealer.de/media/", R: "https://shop.roeder-feuerwerk.de/media/", S: "https://www.startrade-pyro.de/cdn/shop/files/", Q: "https://www.srpyro.de/obchod_homedir/data/",
+    O: "https://modernart-fireworks.at/wp-content/uploads/", Y: "https://pyrodealer.de/media/", R: "https://shop.roeder-feuerwerk.de/media/", S: "https://www.startrade-pyro.de/cdn/shop/files/", M: "https://neumann-feuerwerk.de/images/product_images/info_images/", Q: "https://www.srpyro.de/obchod_homedir/data/",
   };
   const TYP = { ba: "batterie", ve: "verbund", ra: "rakete", si: "singleshot", bo: "boeller", fo: "fontaene", ro: "roemisch", so: "sortiment", sn: "sonstiges" };
   // Name | Marke | Typ | Stück je Packung | Schuss je Stück | Brenndauer s je Stück | Kaliber mm | Höhe m | NEM g je Packung | Preis € | Händler | Farben | Bild | Zusatz (rN = N Raketen enthalten)
@@ -76,7 +76,7 @@ Flashback|WECO|ba|1|100|||||5.99|Lidl|k|
 Premium-Vulkan (Silberberg, Einhornpups u. a.)|WECO|fo|1||50||6||6.99|Lidl|wo|W2023/05/4258-2.png
 Leuchtspektakel|WECO|so|9||||||6.99|Lidl||
 Double Feature (Fontänen)|WECO|fo|4||||||7.99|Lidl||
-Matrix|WECO|ba|1|54|||||7.99|Lidl||
+Matrix|WECO|ba|1|54|30|15|30|200|7.99|Lidl||
 Super Sonic|WECO|so|200||||||8.88|Lidl||
 Pink Pirate|Albert|ba|1|12|||||9.99|Lidl|v|
 Magic Box|WECO|so|50||||||9.99|Lidl||
@@ -87,16 +87,16 @@ Stormy Flash|WECO|ba|1|13|||||12.99|Lidl||
 Phantoms and Ghosts|Nico|ra|11||||||13.99|Lidl||
 The New Beastmaster|WECO|ba|1|18|||||17.99|Lidl||
 Fire & Ice|WECO|ba|1|48|||||17.99|Lidl|rw|
-Daredevil|WECO|ba|1|31|||||17.99|Lidl|k|
+Daredevil|WECO|ba|1|31|35|25|40|500|17.99|Lidl|k|
 Argento Ballerino|Albert|ba|1|18|||||18.99|Lidl|w|
 Deamon Drums|WECO|ba|1|42|||||19.99|Lidl||
 Horizon Shaker|Nico|ba|1|110|||||19.99|Lidl||
 Rainbow Sky|WECO|ba|1|30|||||19.99|Lidl|rgbvo|
 Game Show|WECO|ve|1|148|||||19.99|Lidl||
 World Champion|WECO|so|20||||||19.99|Lidl||
-Neon City|Albert|ba|1|25|||||24.99|Lidl||
+Neon City|Albert|ba|1|25|44|30|30|500|24.99|Lidl||
 Essence of Fire|WECO|ba|1|52|||||24.99|Lidl||
-Al Dorado|Albert|ba|1|24|||||27.99|Lidl|o|
+Al Dorado|Albert|ba|1|24|33|30|30|500|27.99|Lidl|o|
 Heroes of Fire|Nico|ra|27||||||27.99|Lidl||
 Magic Dance|WECO|ve|1|82|||||29.99|Lidl||
 Rising Colours|WECO|ve|1|93|||||54.99|Lidl||
@@ -370,17 +370,17 @@ China-Böller D|Funke|bo|4|||||18|3.50|Fachhandel||
 Bella Bomba (Leucht-Knaller)|Blackboxx|bo|10||||||4.50|Fachhandel||
 Over the Top|Albert|ve|1|120|49||45|1957|129|Thomas Philipps||
 Danger Zone|Albert|ve|1|110|||||66.66|Thomas Philipps||
-Purple Haze|Albert|ve|1|100|||||44.44|Thomas Philipps|v|
+Purple Haze|Albert|ve|1|100||20|||44.44|Thomas Philipps|v|
 Nice Rider|Albert|ve|1||||||59|Thomas Philipps||
 Hattrick (Bombenrohre 25 mm)|Albert|si|6|1||25|||6.99|Thomas Philipps|rgv|
 Cobra Cannon (Single Shots 30 mm)|Albert|si|4|1||30|||6.99|Thomas Philipps|rgv|
 Knallbert|Albert|bo|20||||||3.99|Thomas Philipps||
 Inter Galactic|Albert|ba|1|13|||||16.16|Thomas Philipps||
 Tiger King|Albert|ba|1|16|||||4.44|Thomas Philipps||
-Barbie's Boy|Albert|ba|1|48|||||24.24|Thomas Philipps|v|
+Barbie's Boy|Albert|ba|1|48||24|||24.24|Thomas Philipps|v|
 Sharknado|Albert|ba|1|24|||||11.11|Thomas Philipps||
 Golden Crane|Albert|ba|1||||||11.11|Thomas Philipps|o|
-Neon Fiction|Albert|ba|1|25|||||33.33|Thomas Philipps|rgv|
+Neon Fiction|Albert|ba|1|25||30||500|33.33|Thomas Philipps|rgv|
 McFly|Albert|ba|1||||||8.99|Thomas Philipps||
 Rockstar|Albert|ba|1||||||24.99|Thomas Philipps||
 Neon Hummeln|Albert|sn|8||||||1.11|Thomas Philipps|wv|
@@ -450,7 +450,7 @@ Carolus|Argento|ba|1|16|32|30||320|30|Fachhandel||
 Celestia|Argento|ba|1|36|27|25|||34.99|Fachhandel|orgw|Dcb/ca/e4/1793012148/Argento%20Celestia.jpg
 Cobalt|Argento|ba|1|40||25||500|30.99|Fachhandel|b|Vimg_7349_1.jpg
 Demonio|Argento|ba|1|13||30|||16.99|Fachhandel|r|
-Edaha|Argento|ba|1|36||25|||27.99|Fachhandel||
+Edaha|Argento|ba|1|36|25|25|35|497|27.99|Fachhandel||
 Eisblume|Argento|ba|1|13||30|||16.99|Fachhandel|wb|
 Exotica|Argento|ba|1|16|||||19.99|Fachhandel|w|Vimg_8766.jpg
 Expression|Argento|ba|1|13||||288|17.99|Fachhandel||Vimg_2316_3.jpg
@@ -465,12 +465,12 @@ Jadedrache|Argento|ba|1|25||20|||10.99|Fachhandel|gvbo|Dd7/82/3a/1736944243/AC20
 Leuchtnebel|Argento|ba|1|25||30||500|31.99|Fachhandel|orw|Def/dc/4f/1776436020/Argento%20Leuchtnebel-1100x1100.png
 Medusa|Argento|ba|1|13|21|30||287|19.50|Fachhandel||
 Nobile|Argento|ba|1|10||20|||8.15|Fachhandel|ow|Vimg_7404.jpg
-Orchid|Argento|ba|1|13||30|||19.50|Fachhandel|ov|
+Orchid|Argento|ba|1|13|21|30||260|19.50|Fachhandel|ov|
 Primavera|Argento|ba|1|13|25|30||260|17.99|Fachhandel|r|Vimg_5611_2.jpg
 Scorpio|Argento|ba|1|13|21|30|||19.50|Fachhandel|wk|
 Seta|Argento|ba|1|10|||||7.99|Fachhandel|or|Vimg_6699_1.jpg
 Splendor|Argento|ba|1|36|43|25|35|497|29.95|Fachhandel|bvrogw|P1431_splendor-feuerwerksbatterie-funke-argento-feuerwerk-ac25-36-3.jpg
-Thalia|Argento|ba|1|25||30|||31.99|Fachhandel|obgr|D33/82/0f/1776435434/Argento%20Thaila%20-1100x1100.png
+Thalia|Argento|ba|1|25|16|30||500|31.99|Fachhandel|obgr|D33/82/0f/1776435434/Argento%20Thaila%20-1100x1100.png
 Tropica|Argento|ba|1|25||30||500|34.99|Fachhandel||Vimg_8749_1.jpg
 Urania|Argento|ba|1|13|21|30||287|19.50|Fachhandel||
 Valentin|Argento|ba|1|25||||500|36.99|Fachhandel|r|Vimg_1534.jpg
@@ -627,6 +627,16 @@ Bazooka D|Piromax|ra|1|1|10|75|90|168|17.50|Fachhandel|ogr|R6b/2d/d1/1792748003/
 Gold Crown 75 mm|SRPyro|ra|1|1|15|75|50|176|20.00|Fachhandel|o|Q4186/obrazky/CLE2597-3-3D.png
 V1 Raketenset|Lonestar|ra|6|1|||60|300|34.95|Fachhandel|orgwb|R27/ec/cd/1773842938/v1-raketenset-lonestar.webp
 Bomben-Raketen FR50-Mix|Funke|ra|6|1|||70|320|34.95|Fachhandel|ogrbvwk|R51/60/18/1792747888/funke-fireworks-bombenraketen-fr50-mix_1.jpg
+Zirkonia|Argento|ba|1|10|20|25||138|10.95|Fachhandel|ow|T2024/11/Argento-Zirkonia-Batch-2024.jpg
+Snowblind 25S|Funke|ba|1|25|20|20|30|250|16.95|Fachhandel|wk|R2b/fb/6a/1773836136/funke-snowblind-s-fc20-25-3-1.webp
+Hysteria|Argento|ba|1|13|21|30|40|287|21.05|Fachhandel|owk|
+Flora|Argento|ba|1|25|41|30||500||Fachhandel|orbgv|Margento-flora.jpg
+Hydra|Argento|ba|1|38|30|25|35|500|35.95|Fachhandel|owgr|P1264_hydra-feuerwerksbatterie-funke.jpg
+Schwarze Witwe|Blackboxx|ba|1|10|20|25|35|132|13.95|Fachhandel|ob|P1041_bb-schwarze-witwe.jpg
+Ladykiller|Blackboxx|ba|1|35|35|30|60|495|49.95|Fachhandel|owr|P1025_bb-ladykiller.jpg
+Fluffy Willow|Gaoo|ba|1|13|20|25|40|139|14.95|Fachhandel|o|R48/39/c8/1773842692/gaoo-fluffy-willow-feuerwerkskoerper-1.webp
+Brokat-Pastell|Funke|ba|1|25|20|25||475|34.95|Fachhandel|ovrg|
+Kickboxer|SRPyro|ba|1|25|45|50||1000||Fachhandel|ok|Msrpyro_kickboxer.jpg
 `;
   const num = s => (s === undefined || s === "" ? null : Number(s));
   const slug = s => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
